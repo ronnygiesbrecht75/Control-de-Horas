@@ -1,5 +1,5 @@
 {
-  "version": "1.21",
-  "buildDate": "2026-12-17T08:44:00Z",
-  "description": "Versión 1.21: Logo en todos los PDFs, sistema de copias de seguridad de 4 capas, tarjetas de empleados en 5 columnas con buscador, planilla mensual compacta y atajos alineados."
+  "version": "1.22",
+  "buildDate": "2026-12-17T08:55:00Z",
+  "description": "Versión 1.22: Descarga directa del ícono oficial de la app en PNG e ICO desde Ajustes, íconos vinculados en escritorio y celular, y mejoras de versiones anteriores."
 }

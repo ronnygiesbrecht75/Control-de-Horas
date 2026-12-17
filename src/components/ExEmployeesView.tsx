@@ -42,6 +42,7 @@ import {
   getEmployeeRateForDate,
   calculateIntermediateExitsHours
 } from '../utils/timeUtils';
+import { useCompanyLogo } from '../utils/companyLogo';
 
 interface ExEmployeesViewProps {
   employees: Employee[];
@@ -62,6 +63,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
   onUpdateRecord,
   onGoToActiveEmployees
 }) => {
+  const companyLogoUrl = useCompanyLogo();
   const exEmployees = employees.filter(e => !e.active);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -1355,7 +1357,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
               <div className="flex items-center justify-between gap-3 border-b-2 border-slate-900 pb-2.5 page-break-avoid">
                 <div className="flex items-center gap-3 min-w-0">
                   <img
-                    src="/assets/aistudio/WhatsApp_Image_2026-05-18_at_16.41.36_db172496.jpeg"
+                    src={companyLogoUrl}
                     alt="Logo de la Empresa"
                     className="h-11 sm:h-12 w-auto object-contain shrink-0"
                   />

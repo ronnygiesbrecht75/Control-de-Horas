@@ -107,6 +107,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
   const [formRateHistory, setFormRateHistory] = useState<HourlyRateEntry[]>([]);
   const [rateEffectiveDate, setRateEffectiveDate] = useState<string>('');
   const [rateChangeReason, setRateChangeReason] = useState<string>('');
+  const [rateDateManuallyEdited, setRateDateManuallyEdited] = useState<boolean>(false);
   const [monthlyBaseSalary, setMonthlyBaseSalary] = useState<number | undefined>(undefined);
   const [normalHoursPerDay, setNormalHoursPerDay] = useState<number | undefined>(undefined);
   const [overtimeBonusRate, setOvertimeBonusRate] = useState<number | undefined>(undefined);
@@ -146,9 +147,8 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
     setHourlyRate(initRate);
     setRateEffectiveDate(initStart);
     setRateChangeReason('Tarifa inicial');
-    setFormRateHistory([
-      { effectiveDate: initStart, rate: initRate, notes: 'Tarifa inicial' }
-    ]);
+    setRateDateManuallyEdited(false);
+    setFormRateHistory([]);
     setMonthlyBaseSalary(undefined);
     setNormalHoursPerDay(undefined);
     setOvertimeBonusRate(undefined);
@@ -174,19 +174,24 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
     setEmpCode(emp.code || (activeIdx >= 0 ? String(activeIdx + 1) : ''));
     setName(emp.name);
     setRole(emp.role);
-    setHourlyRate(emp.hourlyRate || 0);
     const history = emp.rateHistory && emp.rateHistory.length > 0 
-      ? [...emp.rateHistory]
+      ? [...emp.rateHistory].sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate))
       : [
           {
-            effectiveDate: emp.startDate || '2024-01-01',
+            effectiveDate: emp.startDate || getTodayDateStr(),
             rate: emp.hourlyRate || 0,
             notes: 'Tarifa inicial'
           }
         ];
+    const currentRateToday = getEmployeeRateForDate(
+      { ...emp, rateHistory: history },
+      getTodayDateStr()
+    );
+    setHourlyRate(currentRateToday || emp.hourlyRate || 0);
     setFormRateHistory(history);
     setRateEffectiveDate(getTodayDateStr());
     setRateChangeReason('');
+    setRateDateManuallyEdited(false);
     setMonthlyBaseSalary(emp.monthlyBaseSalary);
     setNormalHoursPerDay(emp.normalHoursPerDay);
     setOvertimeBonusRate(emp.overtimeBonusRate);
@@ -292,30 +297,49 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
     if (!name.trim()) return;
 
     const parsedRate = Number(hourlyRate) || 0;
-    const history = [...formRateHistory];
+    const effectiveDateToUse = rateEffectiveDate || startDate || getTodayDateStr();
+    let history = [...formRateHistory];
 
-    // If editing or adding, ensure the entered hourlyRate is in history with its effective date
-    if (rateEffectiveDate && parsedRate > 0) {
-      const matchIdx = history.findIndex(h => h.effectiveDate === rateEffectiveDate);
-      if (matchIdx >= 0) {
-        history[matchIdx] = {
-          ...history[matchIdx],
-          rate: parsedRate,
-          notes: rateChangeReason.trim() || history[matchIdx].notes || 'Tarifa actualizada'
-        };
-      } else {
+    if (!editingEmp) {
+      // Nuevo empleado: guardar únicamente la tarifa inicial ingresada (sin duplicar 18.000)
+      history = parsedRate > 0
+        ? [
+            {
+              effectiveDate: effectiveDateToUse,
+              rate: parsedRate,
+              notes: rateChangeReason.trim() || 'Tarifa inicial'
+            }
+          ]
+        : [];
+    } else if (parsedRate > 0) {
+      const rateAtEffectiveDate = getEmployeeRateForDate(
+        { ...editingEmp, rateHistory: history },
+        effectiveDateToUse
+      );
+      const matchIdx = history.findIndex(h => h.effectiveDate === effectiveDateToUse);
+      const hasReason = rateChangeReason.trim().length > 0;
+
+      if (history.length === 0) {
         history.push({
-          effectiveDate: rateEffectiveDate,
+          effectiveDate: startDate || effectiveDateToUse,
+          rate: parsedRate,
+          notes: rateChangeReason.trim() || 'Tarifa inicial'
+        });
+      } else if (matchIdx >= 0) {
+        if (history[matchIdx].rate !== parsedRate || hasReason) {
+          history[matchIdx] = {
+            ...history[matchIdx],
+            rate: parsedRate,
+            notes: rateChangeReason.trim() || history[matchIdx].notes || 'Tarifa actualizada'
+          };
+        }
+      } else if (parsedRate !== rateAtEffectiveDate || hasReason) {
+        history.push({
+          effectiveDate: effectiveDateToUse,
           rate: parsedRate,
           notes: rateChangeReason.trim() || 'Tarifa / Aumento'
         });
       }
-    } else if (history.length === 0 && parsedRate > 0) {
-      history.push({
-        effectiveDate: startDate || getTodayDateStr(),
-        rate: parsedRate,
-        notes: 'Tarifa inicial'
-      });
     }
 
     history.sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate));
@@ -931,7 +955,10 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                     <input
                       type="date"
                       value={rateEffectiveDate}
-                      onChange={(e) => setRateEffectiveDate(e.target.value)}
+                      onChange={(e) => {
+                        setRateDateManuallyEdited(true);
+                        setRateEffectiveDate(e.target.value);
+                      }}
                       className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
                     />
                   </div>
@@ -948,13 +975,34 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                     />
                   </div>
                 </div>
-                {formRateHistory.length > 1 && (
+                {formRateHistory.length > 0 && (
                   <div className="pt-2 border-t border-blue-200/60 text-[11px] text-slate-600">
                     <span className="font-bold text-slate-700 block mb-1">Tarifas ya registradas anteriormente:</span>
                     <div className="flex flex-wrap gap-1.5">
                       {formRateHistory.map((h, i) => (
-                        <span key={i} className="bg-white border border-blue-300 px-2 py-0.5 rounded-md font-medium text-slate-800">
-                          {formatDateDisplay(h.effectiveDate)}: <strong>{formatCurrencyWithSymbol(h.rate, currency.symbol, currency.code)}</strong> {h.notes ? `(${h.notes})` : ''}
+                        <span key={`${h.effectiveDate}-${i}`} className="inline-flex items-center gap-1.5 bg-white border border-blue-300 px-2 py-0.5 rounded-md font-medium text-slate-800">
+                          <span>
+                            {formatDateDisplay(h.effectiveDate)}: <strong>{formatCurrencyWithSymbol(h.rate, currency.symbol, currency.code)}</strong> {h.notes ? `(${h.notes})` : ''}
+                          </span>
+                          {formRateHistory.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const updated = formRateHistory.filter((_, idx) => idx !== i);
+                                setFormRateHistory(updated);
+                                const nextRate = getEmployeeRateForDate(
+                                  { ...(editingEmp || {}), hourlyRate, rateHistory: updated } as Employee,
+                                  getTodayDateStr()
+                                );
+                                if (nextRate > 0) setHourlyRate(nextRate);
+                              }}
+                              className="text-slate-400 hover:text-slate-900 cursor-pointer ml-0.5"
+                              title="Quitar esta tarifa del historial"
+                              aria-label="Quitar esta tarifa del historial"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
                         </span>
                       ))}
                     </div>
@@ -1163,7 +1211,13 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                     <input
                       type="date"
                       value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setStartDate(val);
+                        if (!editingEmp && !rateDateManuallyEdited && val) {
+                          setRateEffectiveDate(val);
+                        }
+                      }}
                       className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800"
                     />
                     <span className="text-[10px] text-slate-400 mt-0.5 block">

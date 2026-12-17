@@ -1,10 +1,14 @@
 // Service Worker for Offline Caching and Auto-Update
-const CACHE_NAME = 'control-horas-cache-v1.21.0';
+const CACHE_NAME = 'control-horas-cache-v1.22.0';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/version.json'
+  '/version.json',
+  '/app-icon.png',
+  '/app-icon.ico',
+  '/icon-192.png',
+  '/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {

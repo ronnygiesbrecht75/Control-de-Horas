@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Lock, User, Eye, EyeOff, ShieldCheck, LogIn, UserPlus, Smartphone, ScanFace } from 'lucide-react';
+import { Lock, User, Eye, EyeOff, ShieldCheck, LogIn, UserPlus, Smartphone, ScanFace, RotateCcw } from 'lucide-react';
+import { authenticateAppUser, registerAppUser, loadAppUsersMap, restoreDefaultAdminAccess } from '../utils/appUsers';
 
 interface LoginScreenProps {
   onLoginSuccess: (username: string) => void;
@@ -18,6 +19,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [showRecovery, setShowRecovery] = useState(false);
+  const [recoveryNotice, setRecoveryNotice] = useState('');
 
   // Password validation: minimum 4 characters (letters, numbers, symbols)
   const validatePassword = (pass: string): boolean => {
@@ -44,40 +47,26 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         return;
       }
 
-      // Save user credentials locally
-      const usersMap = JSON.parse(localStorage.getItem('app_users_map') || '{}');
-      if (usersMap[username.toLowerCase()]) {
-        setError('Este nombre de usuario ya existe. Intente iniciar sesión.');
-        return;
+      try {
+        const created = registerAppUser(username, password);
+        onLoginSuccess(created.username);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'No se pudo registrar el usuario.');
       }
-
-      usersMap[username.toLowerCase()] = {
-        username,
-        password
-      };
-      localStorage.setItem('app_users_map', JSON.stringify(usersMap));
-      localStorage.setItem('current_user', username);
-      onLoginSuccess(username);
     } else {
-      // Check login
-      const usersMap = JSON.parse(localStorage.getItem('app_users_map') || '{}');
-      const savedUser = usersMap[username.toLowerCase()];
-
-      // Default access fallback or matching registered credentials
-      if (savedUser && savedUser.password === password) {
-        localStorage.setItem('current_user', savedUser.username);
-        onLoginSuccess(savedUser.username);
-      } else if (!savedUser && username.toLowerCase() === 'admin' && password === 'admin') {
-        // Create default admin if none exists
-        usersMap['admin'] = { username: 'Admin', password: 'admin' };
-        localStorage.setItem('app_users_map', JSON.stringify(usersMap));
-        localStorage.setItem('current_user', 'Admin');
-        onLoginSuccess('Admin');
+      const authenticated = authenticateAppUser(username, password);
+      if (authenticated) {
+        onLoginSuccess(authenticated.username);
       } else {
         setError('Usuario o contraseña incorrectos. Verifique sus datos o cree una cuenta nueva.');
       }
     }
   };
+
+  const hasDefaultAdmin = (() => {
+    const map = loadAppUsersMap();
+    return Boolean(map['admin'] && map['admin'].password === 'admin');
+  })();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">
@@ -109,6 +98,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           {error && (
             <div className="p-3 bg-slate-100 border border-slate-300 rounded-xl text-xs text-slate-800 font-semibold text-center">
               {error}
+            </div>
+          )}
+
+          {recoveryNotice && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-semibold text-center">
+              {recoveryNotice}
             </div>
           )}
 
@@ -221,12 +216,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </button>
             )}
 
-            <div className="text-center">
+            <div className="flex flex-col items-center gap-2 text-center">
               <button
                 type="button"
                 onClick={() => {
                   setIsRegistering(!isRegistering);
                   setError('');
+                  setRecoveryNotice('');
+                  setShowRecovery(false);
                 }}
                 className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
               >
@@ -234,10 +231,46 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   ? '¿Ya tienes una cuenta? Iniciar Sesión'
                   : '¿No tienes cuenta? Registrar usuario nuevo'}
               </button>
+
+              {!isRegistering && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowRecovery(!showRecovery);
+                    setError('');
+                  }}
+                  className="text-xs font-semibold text-slate-500 hover:text-slate-800 hover:underline cursor-pointer"
+                >
+                  ¿Olvidaste tu usuario o contraseña?
+                </button>
+              )}
             </div>
           </div>
 
-          {!isRegistering && (
+          {!isRegistering && showRecovery && (
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-300 space-y-2.5 text-center">
+              <p className="text-xs text-slate-700 font-semibold">
+                Restablecer el acceso al usuario <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300">admin</code> / clave <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300">admin</code> (no borra empleados, horas ni recibos).
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  restoreDefaultAdminAccess();
+                  setUsername('admin');
+                  setPassword('admin');
+                  setError('');
+                  setShowRecovery(false);
+                  setRecoveryNotice('Acceso restablecido: Usuario "admin" y Contraseña "admin". Presiona Ingresar al Sistema.');
+                }}
+                className="w-full py-2 px-3 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Restablecer acceso (admin / admin)</span>
+              </button>
+            </div>
+          )}
+
+          {!isRegistering && hasDefaultAdmin && !showRecovery && (
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-300 text-[11px] text-slate-500 text-center">
               <span className="font-semibold text-slate-700">Acceso Administrador:</span> Usuario: <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300">admin</code> | Clave: <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300">admin</code>
             </div>

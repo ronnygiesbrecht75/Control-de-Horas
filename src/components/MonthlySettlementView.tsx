@@ -28,6 +28,7 @@ import {
   getTodayDateStr,
   OvertimeBonusSummary
 } from '../utils/timeUtils';
+import { useCompanyLogo } from '../utils/companyLogo';
 import { 
   DollarSign, 
   Calendar as CalendarIcon, 
@@ -239,6 +240,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
   onSavePaymentReceipt,
   onGoToReceipts
 }) => {
+  const companyLogoUrl = useCompanyLogo();
   const activeEmployees = useMemo(() => employees.filter(e => e.active), [employees]);
 
   const [fallbackEmpId, setFallbackEmpId] = useState<string>(() => activeEmployees[0]?.id || '');
@@ -1502,7 +1504,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
               <div className="flex items-center justify-between gap-4 border-b-2 border-slate-900 pb-4">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <img
-                    src="/assets/aistudio/WhatsApp_Image_2026-05-18_at_16.41.36_db172496.jpeg"
+                    src={companyLogoUrl}
                     alt="Logo de la Empresa"
                     className="h-12 sm:h-14 w-auto object-contain shrink-0"
                   />

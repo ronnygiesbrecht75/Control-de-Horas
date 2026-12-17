@@ -22,6 +22,7 @@ import {
   formatDateDisplay,
   calculateEmployeeOvertimeBonus
 } from '../utils/timeUtils';
+import { useCompanyLogo } from '../utils/companyLogo';
 import { 
   Calendar as CalendarIcon, 
   ChevronLeft, 
@@ -73,6 +74,7 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
   onUpdateRecord,
   onGoToSettlement
 }) => {
+  const companyLogoUrl = useCompanyLogo();
   const activeEmployees = employees.filter(e => e.active);
   const employee = activeEmployees.find(e => e.id === selectedEmployeeId) || activeEmployees[0];
 
@@ -1490,7 +1492,7 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
               <div className="border-b-2 border-slate-900 pb-2 flex items-center justify-between gap-3 page-break-avoid">
                 <div className="flex items-center gap-3 min-w-0">
                   <img
-                    src="/assets/aistudio/WhatsApp_Image_2026-05-18_at_16.41.36_db172496.jpeg"
+                    src={companyLogoUrl}
                     alt="Logo de la Empresa"
                     className="h-11 sm:h-12 w-auto object-contain shrink-0"
                   />

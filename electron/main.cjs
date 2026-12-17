@@ -43,6 +43,9 @@ function createWindow() {
     minWidth: 960,
     minHeight: 640,
     title: 'Gestion de Empleados',
+    icon: fs.existsSync(path.join(__dirname, '../dist/app-icon.ico'))
+      ? path.join(__dirname, '../dist/app-icon.ico')
+      : path.join(__dirname, '../public/app-icon.ico'),
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: true,

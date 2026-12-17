@@ -11,6 +11,7 @@ import {
   formatDateShortSpanish,
   formatHoursReadable
 } from '../utils/timeUtils';
+import { useCompanyLogo } from '../utils/companyLogo';
 import {
   formatPhoneNumberForWhatsApp,
   formatHoursReadableGerman
@@ -187,6 +188,7 @@ export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
   onDeleteReceipt,
   onUpdateEmployee
 }) => {
+  const companyLogoUrl = useCompanyLogo();
   const [filterEmployeeId, setFilterEmployeeId] = useState<string>('all');
   const [filterMethod, setFilterMethod] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -505,99 +507,88 @@ export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs sm:text-sm">
+            <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-100 border-b border-slate-400 text-slate-700 font-bold text-xs">
-                  <th className="py-2.5 px-4 whitespace-nowrap">N° Recibo</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Fecha Pago</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Empleado</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Período Liquidado</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Forma de Pago</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap">Monto Pagado</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap">Acciones</th>
+                <tr className="bg-slate-100 border-b border-slate-400 text-slate-700 font-bold text-[11px]">
+                  <th className="py-1.5 px-2.5 whitespace-nowrap">N° Recibo</th>
+                  <th className="py-1.5 px-2.5 whitespace-nowrap">Fecha</th>
+                  <th className="py-1.5 px-2.5 whitespace-nowrap">Empleado</th>
+                  <th className="py-1.5 px-2.5 whitespace-nowrap">Período Liquidado</th>
+                  <th className="py-1.5 px-2.5 whitespace-nowrap">Forma de Pago</th>
+                  <th className="py-1.5 px-2.5 text-right whitespace-nowrap">Monto Pagado</th>
+                  <th className="py-1.5 px-2.5 text-right whitespace-nowrap">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-300">
+              <tbody className="divide-y divide-slate-200">
                 {filteredReceipts.map(receipt => {
-                  const hasDifference = Math.abs(receipt.paidAmount - receipt.calculatedNetAmount) > 0.01;
+                  const hasDifference = Math.abs(receipt.paidAmount - receipt.calculatedNetAmount) > 0.5;
                   return (
                     <tr key={receipt.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold tabular-nums text-slate-900 whitespace-nowrap">
+                      <td className="py-1 px-2.5 font-mono font-bold tabular-nums text-slate-900 text-[11px] whitespace-nowrap">
                         {receipt.receiptNumber}
                       </td>
-                      <td className="py-3 px-4 font-mono tabular-nums text-slate-700 whitespace-nowrap">
+                      <td className="py-1 px-2.5 font-mono tabular-nums text-slate-700 text-[11px] whitespace-nowrap">
                         {formatDateDisplay(receipt.paymentDate)}
                       </td>
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-slate-900">
+                      <td className="py-1 px-2.5 whitespace-nowrap">
+                        <span className="font-bold text-slate-900 text-xs">
                           {receipt.employeeCode ? (
-                            <span className="font-mono text-slate-500 mr-1.5">#{receipt.employeeCode}</span>
+                            <span className="font-mono text-slate-500 font-semibold mr-1">#{receipt.employeeCode}</span>
                           ) : null}
                           {receipt.employeeName}
-                        </div>
+                        </span>
                         {receipt.employeeRole && (
-                          <div className="text-[11px] text-slate-500">{receipt.employeeRole}</div>
+                          <span className="text-[10.5px] text-slate-500 ml-1">· {receipt.employeeRole}</span>
                         )}
                       </td>
-                      <td className="py-3 px-4">
-                        <div className="font-medium text-slate-800">{receipt.periodLabel}</div>
-                        <div className="text-[11px] text-slate-500 tabular-nums">
-                          {receipt.daysWorked} {receipt.daysWorked === 1 ? 'día' : 'días'} · {receipt.totalHours.toFixed(2)} h
-                        </div>
+                      <td className="py-1 px-2.5 whitespace-nowrap">
+                        <span className="font-medium text-slate-800 text-[11px]">{receipt.periodLabel}</span>
+                        <span className="text-[10.5px] text-slate-500 tabular-nums ml-1.5">
+                          ({receipt.daysWorked}d · {receipt.totalHours.toFixed(1)}h)
+                        </span>
                       </td>
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-1.5 font-semibold text-slate-800 whitespace-nowrap">
+                      <td className="py-1 px-2.5 whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1 font-semibold text-slate-800 text-[11px]" title={receipt.notes || undefined}>
                           {getMethodIcon(receipt.paymentMethod)}
                           <span>{receipt.paymentMethod}</span>
+                          {receipt.paymentReference && (
+                            <span className="text-[10.5px] font-normal text-slate-500">· {receipt.paymentReference}</span>
+                          )}
                         </div>
-                        {receipt.paymentReference && (
-                          <div className="text-[11px] text-slate-500 mt-0.5">
-                            Ref.: {receipt.paymentReference}
-                          </div>
-                        )}
-                        {receipt.notes && (
-                          <div className="text-[11px] text-slate-400 truncate max-w-[220px]" title={receipt.notes}>
-                            {receipt.notes}
-                          </div>
-                        )}
                       </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="font-mono font-bold tabular-nums text-emerald-700 text-sm">
-                          {formatCurrencyWithSymbol(receipt.paidAmount, currency.symbol, currency.code)}
-                        </div>
-                        {hasDifference && (
-                          <div className="text-[10.5px] font-mono tabular-nums text-slate-400">
-                            Calc.: {formatCurrencyWithSymbol(receipt.calculatedNetAmount, currency.symbol, currency.code)}
-                          </div>
-                        )}
+                      <td
+                        className="py-1 px-2.5 text-right whitespace-nowrap font-mono font-bold tabular-nums text-emerald-700 text-xs"
+                        title={hasDifference ? `Calc.: ${formatCurrencyWithSymbol(receipt.calculatedNetAmount, currency.symbol, currency.code)}` : undefined}
+                      >
+                        {formatCurrencyWithSymbol(receipt.paidAmount, currency.symbol, currency.code)}
                       </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center justify-end gap-1.5">
+                      <td className="py-1 px-2.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1">
                           <button
                             type="button"
                             onClick={() => setPreviewReceipt(receipt)}
                             title="Ver / Imprimir recibo"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-md text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                           >
-                            <FileText className="w-3.5 h-3.5" />
+                            <FileText className="w-3 h-3" />
                             <span>Ver</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleOpenWhatsAppModal(receipt)}
                             title="Enviar recibo por WhatsApp"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-md text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                           >
-                            <MessageCircle className="w-3.5 h-3.5" />
+                            <MessageCircle className="w-3 h-3" />
                             <span>WhatsApp</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setReceiptToDelete(receipt)}
                             title="Eliminar recibo"
-                            className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-400 rounded-lg transition-colors cursor-pointer"
+                            className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-400 rounded-md transition-colors cursor-pointer"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>
@@ -607,10 +598,10 @@ export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
               </tbody>
               <tfoot>
                 <tr className="bg-slate-100 border-t-2 border-slate-300">
-                  <td colSpan={5} className="py-3 px-4 font-extrabold text-slate-800 uppercase text-xs tracking-wider">
+                  <td colSpan={5} className="py-1.5 px-2.5 font-extrabold text-slate-800 uppercase text-[11px] tracking-wider">
                     Total Pagado ({filteredReceipts.length} {filteredReceipts.length === 1 ? 'recibo' : 'recibos'})
                   </td>
-                  <td className="py-3 px-4 text-right font-mono font-black text-base tabular-nums text-emerald-800 whitespace-nowrap">
+                  <td className="py-1.5 px-2.5 text-right font-mono font-black text-sm tabular-nums text-emerald-800 whitespace-nowrap">
                     {formatCurrencyWithSymbol(totalPaidFiltered, currency.symbol, currency.code)}
                   </td>
                   <td />
@@ -697,7 +688,7 @@ export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
               <div className="flex items-center justify-between gap-4 border-b-2 border-slate-900 pb-4">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <img
-                    src="/assets/aistudio/WhatsApp_Image_2026-05-18_at_16.41.36_db172496.jpeg"
+                    src={companyLogoUrl}
                     alt="Logo de la Empresa"
                     className="h-12 sm:h-14 w-auto object-contain shrink-0"
                   />

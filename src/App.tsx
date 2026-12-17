@@ -75,7 +75,12 @@ import {
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<string | null>(() => {
-    return localStorage.getItem('current_user') || null;
+    try {
+      localStorage.removeItem('current_user');
+    } catch {
+      // ignore
+    }
+    return null;
   });
   const [activeTab, setActiveTab] = useState<ActiveTab>('daily');
   const [dateStr, setDateStr] = useState<string>(getTodayDateStr());
@@ -669,15 +674,12 @@ export default function App() {
       window.location.hash.includes('portal-empleado') ||
       Boolean(urlParams.get('licencia'))
     );
-    const hasAdminSession = Boolean(localStorage.getItem('current_user'));
     const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
 
-    // 1. If device already has an employee license saved, ALWAYS default to employee portal!
-    if (hasDeviceLicense && !hasAdminSession) return true;
-    // 2. If URL indicates employee portal
+    // 1. If URL explicitly requests the employee portal
     if (isExplicitPortal) return true;
-    // 3. On mobile devices without an active admin session, default directly to employee portal
-    if (isMobileDevice && !hasAdminSession && localStorage.getItem('control_horas_kiosk_mode') !== 'true') return true;
+    // 2. On mobile devices (either with a saved license or by default without kiosk mode), open employee portal
+    if (isMobileDevice && (hasDeviceLicense || localStorage.getItem('control_horas_kiosk_mode') !== 'true')) return true;
     return false;
   });
 
@@ -813,8 +815,10 @@ export default function App() {
           onUpdateEmployee={handleUpdateEmployee}
           onUpdateRecord={handleUpdateRecord}
           onAddVacationRequest={handleAddVacationRequest}
+          isAdminLoggedIn={Boolean(currentUser)}
           onExitToAdmin={() => {
             setIsEmployeePortalActive(false);
+            setMobilePortalLicense('');
             setActiveTab('daily');
             if (window.location.hash.includes('portal-empleado')) {
               window.location.hash = '';
@@ -822,6 +826,11 @@ export default function App() {
           }}
           onSwitchToAdmin={() => {
             setIsEmployeePortalActive(false);
+            setMobilePortalLicense('');
+            setActiveTab('daily');
+            if (window.location.hash.includes('portal-empleado')) {
+              window.location.hash = '';
+            }
           }}
           initialLicenseParam={mobilePortalLicense || getUrlLicenseParam()}
         />
@@ -860,6 +869,7 @@ export default function App() {
         backupSettings={backupSettings}
         currentUser={currentUser}
         onLogout={handleLogout}
+        onChangeCurrentUser={setCurrentUser}
       />
 
       <div className="flex-1 flex flex-col lg:flex-row w-full">

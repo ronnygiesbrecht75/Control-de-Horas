@@ -73,6 +73,7 @@ interface EmployeeMobilePortalProps {
   onExitToAdmin?: () => void;
   onSwitchToAdmin?: () => void;
   initialLicenseParam?: string;
+  isAdminLoggedIn?: boolean;
 }
 
 type MobileTab = 'home' | 'clock' | 'timesheet' | 'payments';
@@ -88,7 +89,8 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
   onAddVacationRequest,
   onExitToAdmin,
   onSwitchToAdmin,
-  initialLicenseParam
+  initialLicenseParam,
+  isAdminLoggedIn = false
 }) => {
   // Check if device already has an active linked license
   const [storedLicense, setStoredLicense] = useState<string>(() => {
@@ -147,9 +149,6 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
   // Success toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastPhoto, setToastPhoto] = useState<string | null>(null);
-
-  // Check if admin is currently logged in on this browser (for safe exit button)
-  const isAdminLoggedIn = typeof window !== 'undefined' && Boolean(localStorage.getItem('current_user'));
 
   // Update clock every second
   useEffect(() => {
@@ -844,7 +843,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
             >
               Clave
             </button>
-            {isAdminLoggedIn && onExitToAdmin && (
+            {isAdminLoggedIn && onExitToAdmin ? (
               <button
                 type="button"
                 onClick={onExitToAdmin}
@@ -852,7 +851,16 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
               >
                 Admin
               </button>
-            )}
+            ) : onSwitchToAdmin ? (
+              <button
+                type="button"
+                onClick={onSwitchToAdmin}
+                title="Ir a la pantalla principal / Iniciar sesión como administrador"
+                className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] rounded-xl transition-colors cursor-pointer"
+              >
+                Admin
+              </button>
+            ) : null}
           </div>
         </div>
       </header>

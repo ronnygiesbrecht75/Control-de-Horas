@@ -24,7 +24,14 @@ import {
   FolderOpen,
   ShieldCheck,
   HardDrive,
-  Cloud
+  Cloud,
+  Image as ImageIcon,
+  Users,
+  UserPlus,
+  Edit3,
+  Trash2,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { formatMonthSpanish, createWhatsAppShareUrl } from '../utils/timeUtils';
 import { loadEmployeesFromStorage } from '../data/mockData';
@@ -40,6 +47,20 @@ import {
   getDefaultBackupsPathLabel,
   isCloudInSync
 } from '../utils/backupService';
+import {
+  useCompanyLogo,
+  processCompanyLogoFile,
+  setCompanyLogoUrl,
+  resetCompanyLogoUrl,
+  isCustomCompanyLogo
+} from '../utils/companyLogo';
+import {
+  AppUserAccount,
+  getAppUsersList,
+  registerAppUser,
+  updateAppUser,
+  deleteAppUser
+} from '../utils/appUsers';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -53,6 +74,7 @@ interface HeaderProps {
   backupSettings?: BackupSettings;
   currentUser?: string;
   onLogout?: () => void;
+  onChangeCurrentUser?: (username: string) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -67,6 +89,7 @@ export const Header: React.FC<HeaderProps> = ({
   backupSettings: propBackupSettings,
   currentUser,
   onLogout,
+  onChangeCurrentUser,
 }) => {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
@@ -80,14 +103,26 @@ export const Header: React.FC<HeaderProps> = ({
   const [updateStatus, setUpdateStatus] = useState<'idle' | 'checking' | 'latest' | 'available' | 'error'>('idle');
   const [updateInfo, setUpdateInfo] = useState<CheckUpdateResult | null>(null);
   const [newVersionFound, setNewVersionFound] = useState<string>('');
+  const companyLogoUrl = useCompanyLogo();
+  const [logoStatusMsg, setLogoStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [appUsers, setAppUsers] = useState<AppUserAccount[]>(() => getAppUsersList());
+  const [userFormMode, setUserFormMode] = useState<'closed' | 'add' | 'edit'>('closed');
+  const [editingOriginalUsername, setEditingOriginalUsername] = useState<string>('');
+  const [userFormName, setUserFormName] = useState<string>('');
+  const [userFormPassword, setUserFormPassword] = useState<string>('');
+  const [showUserFormPass, setShowUserFormPass] = useState<boolean>(false);
+  const [userStatusMsg, setUserStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const activeBackupSettings = propBackupSettings || loadBackupSettings();
   const showDesktopDirPicker = canPickBackupDirectory();
   const cloudOk = isCloudInSync(activeBackupSettings);
 
   useEffect(() => {
-    if (showSettingsModal && showDesktopDirPicker) {
-      getDefaultBackupsPathLabel().then(setDefaultDirLabel).catch(() => {});
+    if (showSettingsModal) {
+      setAppUsers(getAppUsersList());
+      if (showDesktopDirPicker) {
+        getDefaultBackupsPathLabel().then(setDefaultDirLabel).catch(() => {});
+      }
     }
   }, [showSettingsModal, showDesktopDirPicker]);
 
@@ -274,6 +309,9 @@ export const Header: React.FC<HeaderProps> = ({
                 setBackupNowMsg('');
                 setImportError('');
                 setImportSuccess('');
+                setLogoStatusMsg(null);
+                setUserFormMode('closed');
+                setUserStatusMsg(null);
               }}
               className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
             >
@@ -284,11 +322,8 @@ export const Header: React.FC<HeaderProps> = ({
               <Settings className="w-5 h-5 text-blue-600" />
               <span>Ajustes y Respaldo de Datos</span>
             </h3>
-            <p className="text-xs text-slate-600 mt-1">
-              Sus datos se protegen en capas independientes (almacenamiento local, copia diaria automática, exportación externa y nube).
-            </p>
 
-            <div className="mt-5 space-y-3.5">
+            <div className="mt-4 space-y-2.5">
               {/* Protection Status Banner */}
               <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-300 space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
@@ -328,17 +363,12 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
 
               {/* Automatic Daily Backup Toggle + Folder Picker + Backup Now */}
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-300 space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h4 className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
-                      <HardDrive className="w-4 h-4 text-blue-600" />
-                      <span>Copia automática diaria</span>
-                    </h4>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Una copia por día, siempre al día con sus cambios (guarda las últimas 14).
-                    </p>
-                  </div>
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-300 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h4 className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                    <HardDrive className="w-4 h-4 text-blue-600" />
+                    <span>Copia automática diaria</span>
+                  </h4>
                   <button
                     type="button"
                     role="switch"
@@ -398,10 +428,7 @@ export const Header: React.FC<HeaderProps> = ({
                 )}
 
                 {onBackupNow && (
-                  <div className="pt-2.5 border-t border-slate-300 flex items-center justify-between gap-3">
-                    <p className="text-[11px] text-slate-600">
-                      Guarda ahora el archivo diario <span className="font-mono font-semibold">backup_AAAA-MM-DD.json</span>.
-                    </p>
+                  <div className="pt-2.5 border-t border-slate-300 flex items-center justify-end">
                     <button
                       type="button"
                       disabled={isBackingUpNow}
@@ -435,14 +462,9 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
 
               {/* Export backup */}
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-300">
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-300">
                 <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <h4 className="text-sm font-semibold text-slate-800">Exportar copia</h4>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Descargue <span className="font-mono">gestion_empleados_copia_AAAA-MM-DD.json</span> (solo datos del negocio, sin claves ni sesión).
-                    </p>
-                  </div>
+                  <h4 className="text-sm font-semibold text-slate-800">Exportar copia</h4>
                   <button
                     onClick={onExportData}
                     className="flex items-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors cursor-pointer shrink-0"
@@ -454,14 +476,9 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
 
               {/* Import backup */}
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-300">
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-300">
                 <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <h4 className="text-sm font-semibold text-slate-800">Restaurar copia (.json)</h4>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Reemplaza los datos actuales desde un archivo guardado y sincroniza la nube.
-                    </p>
-                  </div>
+                  <h4 className="text-sm font-semibold text-slate-800">Restaurar copia (.json)</h4>
                   <label className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors cursor-pointer shrink-0">
                     <Upload className="w-3.5 h-3.5" />
                     <span>Restaurar copia</span>
@@ -481,15 +498,359 @@ export const Header: React.FC<HeaderProps> = ({
                 )}
               </div>
 
-              {/* Clear all data */}
-              <div className="bg-slate-100 p-4 rounded-xl border border-slate-300">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="text-sm font-semibold text-slate-900">Limpiar Todo el Sistema</h4>
-                    <p className="text-xs text-slate-600 mt-0.5">
-                      Borra todos los empleados, horas y registros para empezar totalmente en limpio.
-                    </p>
+              {/* Company Logo (Receipts & PDFs) */}
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-300">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-12 h-10 rounded-xl border border-slate-300 bg-white flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-2xs">
+                      <img
+                        src={companyLogoUrl}
+                        alt="Logo de la Empresa"
+                        className="max-w-full max-h-full object-contain"
+                      />
+                    </div>
+                    <h4 className="text-sm font-semibold text-slate-800 flex items-center gap-1.5 min-w-0">
+                      <ImageIcon className="w-4 h-4 text-blue-600 shrink-0" />
+                      <span>Logo de Empresa (Recibos y PDFs)</span>
+                    </h4>
                   </div>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 shrink-0">
+                    <label className="flex items-center justify-center gap-1 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap">
+                      <Upload className="w-3 h-3" />
+                      <span>Cambiar logo</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const input = e.target;
+                          const file = input.files?.[0];
+                          if (!file) return;
+                          setLogoStatusMsg(null);
+                          try {
+                            const processed = await processCompanyLogoFile(file);
+                            setCompanyLogoUrl(processed);
+                            setLogoStatusMsg({
+                              type: 'success',
+                              text: 'Logo actualizado. Ya se muestra en todos los recibos y PDFs.'
+                            });
+                          } catch (err) {
+                            setLogoStatusMsg({
+                              type: 'error',
+                              text: err instanceof Error ? err.message : 'No se pudo cargar el logo.'
+                            });
+                          } finally {
+                            input.value = '';
+                          }
+                        }}
+                      />
+                    </label>
+                    {isCustomCompanyLogo() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          resetCompanyLogoUrl();
+                          setLogoStatusMsg({
+                            type: 'success',
+                            text: 'Logo original de la empresa restaurado.'
+                          });
+                        }}
+                        className="flex items-center justify-center gap-1 px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Restaurar</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {logoStatusMsg && (
+                  <p
+                    className={`text-xs px-2.5 py-1.5 rounded-lg mt-2.5 font-semibold border ${
+                      logoStatusMsg.type === 'success'
+                        ? 'text-emerald-800 bg-emerald-50 border-emerald-200'
+                        : 'text-slate-800 bg-slate-100 border-slate-300'
+                    }`}
+                  >
+                    {logoStatusMsg.text}
+                  </p>
+                )}
+              </div>
+
+              {/* App Icon Download */}
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-300">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src="/app-icon.png"
+                      alt="Ícono Gestion de Empleados"
+                      className="w-10 h-10 rounded-xl border border-slate-300 object-cover shrink-0 shadow-2xs"
+                    />
+                    <h4 className="text-sm font-semibold text-slate-800">Ícono de la Aplicación</h4>
+                  </div>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 shrink-0">
+                    <a
+                      href="/app-icon.png"
+                      download="gestion_empleados_icono.png"
+                      onClick={async (e) => {
+                        e.preventDefault();
+                        try {
+                          const res = await fetch('/app-icon.png');
+                          const blob = await res.blob();
+                          const url = URL.createObjectURL(blob);
+                          const link = document.createElement('a');
+                          link.href = url;
+                          link.download = 'gestion_empleados_icono.png';
+                          document.body.appendChild(link);
+                          link.click();
+                          document.body.removeChild(link);
+                          URL.revokeObjectURL(url);
+                        } catch {
+                          const link = document.createElement('a');
+                          link.href = '/app-icon.png';
+                          link.download = 'gestion_empleados_icono.png';
+                          document.body.appendChild(link);
+                          link.click();
+                          document.body.removeChild(link);
+                        }
+                      }}
+                      className="flex items-center justify-center gap-1 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>PNG</span>
+                    </a>
+                    <a
+                      href="/app-icon.ico"
+                      download="gestion_empleados_icono.ico"
+                      onClick={async (e) => {
+                        e.preventDefault();
+                        try {
+                          const res = await fetch('/app-icon.ico');
+                          const blob = await res.blob();
+                          const url = URL.createObjectURL(blob);
+                          const link = document.createElement('a');
+                          link.href = url;
+                          link.download = 'gestion_empleados_icono.ico';
+                          document.body.appendChild(link);
+                          link.click();
+                          document.body.removeChild(link);
+                          URL.revokeObjectURL(url);
+                        } catch {
+                          const link = document.createElement('a');
+                          link.href = '/app-icon.ico';
+                          link.download = 'gestion_empleados_icono.ico';
+                          document.body.appendChild(link);
+                          link.click();
+                          document.body.removeChild(link);
+                        }
+                      }}
+                      className="flex items-center justify-center gap-1 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>ICO</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {/* Users Management */}
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-300 space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <h4 className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                    <Users className="w-4 h-4 text-blue-600 shrink-0" />
+                    <span>Usuarios de Acceso</span>
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserStatusMsg(null);
+                      if (userFormMode === 'add') {
+                        setUserFormMode('closed');
+                      } else {
+                        setUserFormMode('add');
+                        setEditingOriginalUsername('');
+                        setUserFormName('');
+                        setUserFormPassword('');
+                        setShowUserFormPass(false);
+                      }
+                    }}
+                    className="flex items-center gap-1 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-lg transition-colors cursor-pointer shrink-0"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>{userFormMode === 'add' ? 'Cerrar' : 'Agregar'}</span>
+                  </button>
+                </div>
+
+                {/* Registered users list */}
+                <div className="space-y-1.5">
+                  {appUsers.map((u) => {
+                    const isActiveUser =
+                      currentUser && u.username.toLowerCase() === currentUser.toLowerCase();
+                    return (
+                      <div
+                        key={u.username.toLowerCase()}
+                        className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <User className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                          <span className="font-bold text-slate-900 truncate">{u.username}</span>
+                          {isActiveUser && (
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+                              Actual
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setUserStatusMsg(null);
+                              setUserFormMode('edit');
+                              setEditingOriginalUsername(u.username);
+                              setUserFormName(u.username);
+                              setUserFormPassword(u.password);
+                              setShowUserFormPass(false);
+                            }}
+                            title="Cambiar usuario o contraseña"
+                            className="flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-md text-[11px] font-bold transition-colors cursor-pointer"
+                          >
+                            <Edit3 className="w-3 h-3 text-blue-600" />
+                            <span>Cambiar</span>
+                          </button>
+                          {appUsers.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!window.confirm(`¿Eliminar el usuario "${u.username}"?`)) return;
+                                try {
+                                  deleteAppUser(u.username);
+                                  setAppUsers(getAppUsersList());
+                                  setUserStatusMsg({
+                                    type: 'success',
+                                    text: `Usuario "${u.username}" eliminado.`
+                                  });
+                                } catch (err) {
+                                  setUserStatusMsg({
+                                    type: 'error',
+                                    text: err instanceof Error ? err.message : 'No se pudo eliminar.'
+                                  });
+                                }
+                              }}
+                              title="Eliminar usuario"
+                              className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-300 rounded-md transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Add / Edit inline user form */}
+                {userFormMode !== 'closed' && (
+                  <div className="pt-2.5 border-t border-slate-300 space-y-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={userFormName}
+                        onChange={(e) => setUserFormName(e.target.value)}
+                        placeholder="Nombre de usuario"
+                        className="w-full h-8 px-2.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      />
+                      <div className="relative">
+                        <input
+                          type={showUserFormPass ? 'text' : 'password'}
+                          value={userFormPassword}
+                          onChange={(e) => setUserFormPassword(e.target.value)}
+                          placeholder="Contraseña (mín. 4)"
+                          className="w-full h-8 pl-2.5 pr-8 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowUserFormPass(!showUserFormPass)}
+                          className="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer"
+                        >
+                          {showUserFormPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserFormMode('closed');
+                          setUserStatusMsg(null);
+                        }}
+                        className="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold rounded-lg transition-colors cursor-pointer"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserStatusMsg(null);
+                          try {
+                            if (userFormMode === 'add') {
+                              const created = registerAppUser(userFormName, userFormPassword);
+                              setAppUsers(getAppUsersList());
+                              setUserFormMode('closed');
+                              setUserStatusMsg({
+                                type: 'success',
+                                text: `Usuario "${created.username}" agregado.`
+                              });
+                            } else {
+                              const updated = updateAppUser(
+                                editingOriginalUsername,
+                                userFormName,
+                                userFormPassword
+                              );
+                              if (
+                                currentUser &&
+                                editingOriginalUsername.toLowerCase() === currentUser.toLowerCase() &&
+                                onChangeCurrentUser
+                              ) {
+                                onChangeCurrentUser(updated.username);
+                              }
+                              setAppUsers(getAppUsersList());
+                              setUserFormMode('closed');
+                              setUserStatusMsg({
+                                type: 'success',
+                                text: `Usuario "${updated.username}" actualizado.`
+                              });
+                            }
+                          } catch (err) {
+                            setUserStatusMsg({
+                              type: 'error',
+                              text: err instanceof Error ? err.message : 'No se pudo guardar.'
+                            });
+                          }
+                        }}
+                        className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg transition-colors cursor-pointer"
+                      >
+                        Guardar
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {userStatusMsg && (
+                  <p
+                    className={`text-xs px-2.5 py-1.5 rounded-lg font-semibold border ${
+                      userStatusMsg.type === 'success'
+                        ? 'text-emerald-800 bg-emerald-50 border-emerald-200'
+                        : 'text-slate-800 bg-slate-100 border-slate-300'
+                    }`}
+                  >
+                    {userStatusMsg.text}
+                  </p>
+                )}
+              </div>
+
+              {/* Clear all data */}
+              <div className="bg-slate-100 p-3.5 rounded-xl border border-slate-300">
+                <div className="flex items-center justify-between gap-3">
+                  <h4 className="text-sm font-semibold text-slate-900">Limpiar Todo el Sistema</h4>
                   <button
                     onClick={() => {
                       if (window.confirm('¿Está seguro de que desea borrar todos los empleados y horas? Esta acción dejará la aplicación en blanco.')) {
@@ -513,18 +874,13 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
 
               {/* Auto Updater / Version Card */}
-              <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 shadow-inner">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-bold text-slate-100">Actualizador del Sistema</h4>
-                      <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                        v{APP_VERSION}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Comprueba actualizaciones automáticas y sincroniza la última versión.
-                    </p>
+              <div className="bg-slate-900 text-white p-3.5 rounded-xl border border-slate-800 shadow-inner">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-sm font-bold text-slate-100">Actualizador del Sistema</h4>
+                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                      v{APP_VERSION}
+                    </span>
                   </div>
                   <button
                     onClick={async () => {

@@ -326,6 +326,16 @@ export const DailyEntryView: React.FC<DailyEntryViewProps> = ({
     chars[2] = '/';
     chars[5] = '/';
 
+    const applyDateMaskUpdate = (nextValue: string, nextCaret: number) => {
+      if (nextValue === dateDisplayInput) {
+        pendingDateCaretRef.current = null;
+        el.setSelectionRange(nextCaret, nextCaret);
+      } else {
+        pendingDateCaretRef.current = nextCaret;
+        setDateDisplayInput(nextValue);
+      }
+    };
+
     if (/^\d$/.test(e.key)) {
       const targetPos =
         end - start >= 10
@@ -339,8 +349,7 @@ export const DailyEntryView: React.FC<DailyEntryViewProps> = ({
         idxInSlots >= 0 && idxInSlots + 1 < DATE_DIGIT_POSITIONS.length
           ? DATE_DIGIT_POSITIONS[idxInSlots + 1]
           : 10;
-      pendingDateCaretRef.current = nextCaret;
-      setDateDisplayInput(nextValue);
+      applyDateMaskUpdate(nextValue, nextCaret);
 
       // Sync dateStr live once a valid full date is formed
       const maybeValid = parseDdMmYyyyToIso(nextValue);
@@ -358,15 +367,13 @@ export const DailyEntryView: React.FC<DailyEntryViewProps> = ({
 
     if (e.key === 'Backspace') {
       if (end - start >= 10) {
-        pendingDateCaretRef.current = 0;
-        setDateDisplayInput('__/__/____');
+        applyDateMaskUpdate('__/__/____', 0);
         return;
       }
       const prevSlot = [...DATE_DIGIT_POSITIONS].reverse().find((p) => p < start);
       if (prevSlot === undefined) return;
       chars[prevSlot] = '_';
-      pendingDateCaretRef.current = prevSlot;
-      setDateDisplayInput(chars.join(''));
+      applyDateMaskUpdate(chars.join(''), prevSlot);
       return;
     }
 
@@ -374,8 +381,7 @@ export const DailyEntryView: React.FC<DailyEntryViewProps> = ({
       const currSlot = DATE_DIGIT_POSITIONS.find((p) => p >= start);
       if (currSlot === undefined) return;
       chars[currSlot] = '_';
-      pendingDateCaretRef.current = currSlot;
-      setDateDisplayInput(chars.join(''));
+      applyDateMaskUpdate(chars.join(''), currSlot);
     }
   };
 
@@ -491,11 +497,6 @@ export const DailyEntryView: React.FC<DailyEntryViewProps> = ({
     const hasAnyTime = Boolean(
       draftEntry1 || draftExit1 || draftEntry2 || draftExit2 || cleanExits.length > 0 || draftNotes.trim()
     );
-    if (!hasAnyTime) {
-      showToast('Ingresa al menos un horario (o usa F7 Ausente / F8 Habitual).', 'error');
-      focusField(entry1Ref);
-      return;
-    }
 
     const netHours = calculateDailyTotalHours(
       draftEntry1,
@@ -546,7 +547,9 @@ export const DailyEntryView: React.FC<DailyEntryViewProps> = ({
       const nextDay = getNextIsoDate(activeDate);
       setDateStr(nextDay);
       showToast(
-        `Día ${formatDateDisplay(activeDate)} agregado para ${selectedEmployee.name}. Listo para el ${formatDateDisplay(nextDay)} (F9 para guardar todo).`,
+        hasAnyTime
+          ? `Día ${formatDateDisplay(activeDate)} agregado para ${selectedEmployee.name}. Listo para el ${formatDateDisplay(nextDay)} (F9 para guardar todo).`
+          : `Día ${formatDateDisplay(activeDate)} agregado sin horas para ${selectedEmployee.name}. Listo para el ${formatDateDisplay(nextDay)}.`,
         'info'
       );
     } else {

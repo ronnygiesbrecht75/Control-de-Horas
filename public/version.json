@@ -1,5 +1,5 @@
 {
-  "version": "1.22",
-  "buildDate": "2026-12-17T08:55:00Z",
-  "description": "Versión 1.22: Descarga directa del ícono oficial de la app en PNG e ICO desde Ajustes, íconos vinculados en escritorio y celular, y mejoras de versiones anteriores."
+  "version": "1.23",
+  "buildDate": "2026-12-17T11:42:00Z",
+  "description": "Versión 1.23: Gestión de Logo de Empresa y Usuarios en Ajustes, tabla compacta de recibos, carga rápida en días sin horas, mejora de fecha en Carga Diaria e inicio de sesión simplificado."
 }

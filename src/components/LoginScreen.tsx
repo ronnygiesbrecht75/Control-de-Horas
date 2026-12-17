@@ -1,17 +1,13 @@
 import React, { useState } from 'react';
-import { Lock, User, Eye, EyeOff, ShieldCheck, LogIn, UserPlus, Smartphone, ScanFace, RotateCcw } from 'lucide-react';
-import { authenticateAppUser, registerAppUser, loadAppUsersMap, restoreDefaultAdminAccess } from '../utils/appUsers';
+import { Lock, User, Eye, EyeOff, ShieldCheck, LogIn, UserPlus } from 'lucide-react';
+import { authenticateAppUser, registerAppUser } from '../utils/appUsers';
 
 interface LoginScreenProps {
   onLoginSuccess: (username: string) => void;
-  onGoToEmployeePortal?: () => void;
-  onGoToFaceKiosk?: () => void;
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({
-  onLoginSuccess,
-  onGoToEmployeePortal,
-  onGoToFaceKiosk
+  onLoginSuccess
 }) => {
   const [isRegistering, setIsRegistering] = useState(false);
   const [username, setUsername] = useState('');
@@ -19,8 +15,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [showRecovery, setShowRecovery] = useState(false);
-  const [recoveryNotice, setRecoveryNotice] = useState('');
 
   // Password validation: minimum 4 characters (letters, numbers, symbols)
   const validatePassword = (pass: string): boolean => {
@@ -63,11 +57,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     }
   };
 
-  const hasDefaultAdmin = (() => {
-    const map = loadAppUsersMap();
-    return Boolean(map['admin'] && map['admin'].password === 'admin');
-  })();
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-300">
@@ -98,12 +87,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           {error && (
             <div className="p-3 bg-slate-100 border border-slate-300 rounded-xl text-xs text-slate-800 font-semibold text-center">
               {error}
-            </div>
-          )}
-
-          {recoveryNotice && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-semibold text-center">
-              {recoveryNotice}
             </div>
           )}
 
@@ -195,35 +178,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             )}
           </button>
 
-          <div className="pt-4 border-t border-slate-300 space-y-3">
-            <button
-              type="button"
-              onClick={onGoToEmployeePortal}
-              className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-blue-400 hover:text-blue-300 font-bold text-xs rounded-xl border border-slate-700 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-            >
-              <Smartphone className="w-4 h-4 text-blue-400" />
-              <span>📱 ¿Eres Empleado? Marcar Horario con Clave de Licencia</span>
-            </button>
-
-            {onGoToFaceKiosk && (
-              <button
-                type="button"
-                onClick={onGoToFaceKiosk}
-                className="w-full py-3 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 hover:text-emerald-200 font-bold text-xs rounded-xl border border-emerald-800 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-              >
-                <ScanFace className="w-4 h-4 text-emerald-400" />
-                <span>Abrir Kiosco Facial Fijo (Celular de Empresa)</span>
-              </button>
-            )}
-
-            <div className="flex flex-col items-center gap-2 text-center">
+          <div className="pt-4 border-t border-slate-300">
+            <div className="text-center">
               <button
                 type="button"
                 onClick={() => {
                   setIsRegistering(!isRegistering);
                   setError('');
-                  setRecoveryNotice('');
-                  setShowRecovery(false);
                 }}
                 className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
               >
@@ -231,50 +192,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   ? '¿Ya tienes una cuenta? Iniciar Sesión'
                   : '¿No tienes cuenta? Registrar usuario nuevo'}
               </button>
-
-              {!isRegistering && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowRecovery(!showRecovery);
-                    setError('');
-                  }}
-                  className="text-xs font-semibold text-slate-500 hover:text-slate-800 hover:underline cursor-pointer"
-                >
-                  ¿Olvidaste tu usuario o contraseña?
-                </button>
-              )}
             </div>
           </div>
-
-          {!isRegistering && showRecovery && (
-            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-300 space-y-2.5 text-center">
-              <p className="text-xs text-slate-700 font-semibold">
-                Restablecer el acceso al usuario <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300">admin</code> / clave <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300">admin</code> (no borra empleados, horas ni recibos).
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  restoreDefaultAdminAccess();
-                  setUsername('admin');
-                  setPassword('admin');
-                  setError('');
-                  setShowRecovery(false);
-                  setRecoveryNotice('Acceso restablecido: Usuario "admin" y Contraseña "admin". Presiona Ingresar al Sistema.');
-                }}
-                className="w-full py-2 px-3 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Restablecer acceso (admin / admin)</span>
-              </button>
-            </div>
-          )}
-
-          {!isRegistering && hasDefaultAdmin && !showRecovery && (
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-300 text-[11px] text-slate-500 text-center">
-              <span className="font-semibold text-slate-700">Acceso Administrador:</span> Usuario: <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300">admin</code> | Clave: <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300">admin</code>
-            </div>
-          )}
         </form>
       </div>
     </div>

@@ -844,11 +844,6 @@ export default function App() {
         {quotaBanner}
         <LoginScreen 
           onLoginSuccess={(user) => setCurrentUser(user)} 
-          onGoToEmployeePortal={() => setIsEmployeePortalActive(true)}
-          onGoToFaceKiosk={() => {
-            localStorage.setItem('control_horas_kiosk_mode', 'true');
-            setIsFaceKioskActive(true);
-          }}
         />
       </>
     );

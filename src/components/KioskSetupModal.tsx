@@ -88,7 +88,7 @@ export const KioskSetupModal: React.FC<KioskSetupModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-2xl border border-slate-300 w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="bg-slate-900 px-5 py-4 flex items-center justify-between text-white shrink-0">
           <div className="flex items-center gap-3">
@@ -113,7 +113,7 @@ export const KioskSetupModal: React.FC<KioskSetupModalProps> = ({
 
         {/* Scrollable Body */}
         <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 text-xs">
-          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
+          <div className="p-3.5 bg-slate-50 border border-slate-300 rounded-2xl flex items-center justify-between">
             <div>
               <span className="font-bold text-slate-900 block text-sm">
                 Rostros registrados: <span className="tabular-nums">{enrolledCount}</span> de{' '}
@@ -126,12 +126,12 @@ export const KioskSetupModal: React.FC<KioskSetupModalProps> = ({
           </div>
 
           {urlStatus === 'error' && (
-            <div className="p-3 bg-amber-50 border border-amber-300 rounded-2xl text-amber-950 space-y-1">
+            <div className="p-3 bg-slate-100 border border-slate-300 rounded-2xl text-slate-900 space-y-1">
               <div className="flex items-center gap-2 font-bold">
-                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                <AlertCircle className="w-4 h-4 text-blue-600 shrink-0" />
                 <span>El servidor web público configurado aún no responde</span>
               </div>
-              <p className="text-[11px] text-amber-900">
+              <p className="text-[11px] text-slate-700">
                 Publica la app en Cloud Run y pega abajo la dirección pública para abrir el Kiosco desde el celular fijo.
               </p>
             </div>
@@ -145,7 +145,7 @@ export const KioskSetupModal: React.FC<KioskSetupModalProps> = ({
           )}
 
           {/* QR + Actions */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center bg-slate-50 p-4 rounded-2xl border border-slate-300">
             <div className="text-center space-y-1.5">
               <span className="font-bold text-slate-700 block">
                 Escanear en el Celular Fijo:
@@ -154,7 +154,7 @@ export const KioskSetupModal: React.FC<KioskSetupModalProps> = ({
                 <img
                   src={qrDataUrl}
                   alt="QR Kiosco Facial"
-                  className="w-40 h-40 mx-auto rounded-xl border border-slate-200 shadow-xs bg-white p-1.5"
+                  className="w-40 h-40 mx-auto rounded-xl border border-slate-300 shadow-xs bg-white p-1.5"
                 />
               ) : (
                 <div className="w-40 h-40 mx-auto bg-slate-200 rounded-xl animate-pulse" />

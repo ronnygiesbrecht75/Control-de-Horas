@@ -13,8 +13,8 @@ const MapsStatusGuard: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   if (status === APILoadingStatus.FAILED || status === APILoadingStatus.AUTH_FAILURE) {
     return (
-      <div className="w-full h-full min-h-[260px] bg-slate-100 rounded-2xl border border-slate-200 flex flex-col items-center justify-center p-6 text-center space-y-2">
-        <AlertTriangle className="w-8 h-8 text-amber-500" />
+      <div className="w-full h-full min-h-[260px] bg-slate-100 rounded-2xl border border-slate-300 flex flex-col items-center justify-center p-6 text-center space-y-2">
+        <AlertTriangle className="w-8 h-8 text-slate-700" />
         <p className="text-sm font-bold text-slate-800">No se pudo cargar Google Maps</p>
         <p className="text-xs text-slate-500 max-w-sm">
           Verifica la conexión a internet o el estado de tu clave de Google Maps Platform.
@@ -55,7 +55,7 @@ export const GoogleMapsWrapper: React.FC<GoogleMapsWrapperProps> = ({
 
   if (loading) {
     return (
-      <div className="w-full h-full min-h-[260px] bg-slate-100 rounded-2xl border border-slate-200 flex flex-col items-center justify-center p-6 text-center space-y-2">
+      <div className="w-full h-full min-h-[260px] bg-slate-100 rounded-2xl border border-slate-300 flex flex-col items-center justify-center p-6 text-center space-y-2">
         <Loader2 className="w-7 h-7 text-blue-600 animate-spin" />
         <p className="text-xs font-semibold text-slate-600">Cargando mapa...</p>
       </div>
@@ -64,7 +64,7 @@ export const GoogleMapsWrapper: React.FC<GoogleMapsWrapperProps> = ({
 
   if (!apiKey) {
     return (
-      <div className="w-full h-full min-h-[260px] bg-slate-100 rounded-2xl border border-slate-200 flex flex-col items-center justify-center p-6 text-center space-y-3">
+      <div className="w-full h-full min-h-[260px] bg-slate-100 rounded-2xl border border-slate-300 flex flex-col items-center justify-center p-6 text-center space-y-3">
         <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center">
           <MapPin className="w-6 h-6" />
         </div>

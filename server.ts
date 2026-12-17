@@ -8,12 +8,15 @@ const __dirname = path.dirname(__filename);
 
 const PORT = 3000;
 const DATA_FILE = path.join(__dirname, 'server-data.json');
+const BACKUPS_DIR = path.join(__dirname, 'backups');
+const DAILY_BACKUP_REGEX = /^backup_\d{4}-\d{2}-\d{2}\.json$/;
 
 interface ServerData {
   employees: any[];
   records: any[];
   adjustments: any[];
   vacations: any[];
+  paymentReceipts: any[];
   currency?: { symbol: string; code: string };
 }
 
@@ -28,6 +31,7 @@ function loadServerData(): ServerData {
         records: Array.isArray(parsed.records) ? parsed.records : [],
         adjustments: Array.isArray(parsed.adjustments) ? parsed.adjustments : [],
         vacations: Array.isArray(parsed.vacations) ? parsed.vacations : [],
+        paymentReceipts: Array.isArray(parsed.paymentReceipts) ? parsed.paymentReceipts : [],
         currency: parsed.currency || { symbol: '₲', code: 'PYG' }
       };
     }
@@ -39,6 +43,7 @@ function loadServerData(): ServerData {
     records: [],
     adjustments: [],
     vacations: [],
+    paymentReceipts: [],
     currency: { symbol: '₲', code: 'PYG' }
   };
 }
@@ -189,6 +194,18 @@ async function start() {
     res.status(400).json({ error: 'Invalid currency data' });
   });
 
+  // API: Save payment receipts from PC / Admin
+  app.post('/api/sync/receipts', (req, res) => {
+    const { paymentReceipts } = req.body;
+    if (Array.isArray(paymentReceipts)) {
+      const current = loadServerData();
+      current.paymentReceipts = paymentReceipts;
+      saveServerData(current);
+      return res.json({ success: true, count: paymentReceipts.length });
+    }
+    res.status(400).json({ error: 'Invalid payment receipts data' });
+  });
+
   // API: Post single punch from employee phone
   app.post('/api/sync/punch', (req, res) => {
     const { record } = req.body;
@@ -228,6 +245,66 @@ async function start() {
     }
 
     res.status(404).json({ error: 'Licencia no encontrada' });
+  });
+
+  // API: Daily automated backup with safe 14-file rotation (only touches backup_YYYY-MM-DD.json)
+  app.post('/api/backup/daily', (req, res) => {
+    try {
+      const { name, content, keep } = req.body || {};
+      const safeName = typeof name === 'string' ? path.basename(name.trim()) : '';
+      if (!DAILY_BACKUP_REGEX.test(safeName) || typeof content !== 'string') {
+        return res.status(400).json({ error: 'Invalid daily backup payload' });
+      }
+      const maxKeep = typeof keep === 'number' && keep > 0 ? Math.min(keep, 60) : 14;
+      if (!fs.existsSync(BACKUPS_DIR)) {
+        fs.mkdirSync(BACKUPS_DIR, { recursive: true });
+      }
+      const targetPath = path.join(BACKUPS_DIR, safeName);
+      fs.writeFileSync(targetPath, content, 'utf-8');
+
+      // Rotate safely: only delete files matching backup_YYYY-MM-DD.json
+      const matchingFiles = fs
+        .readdirSync(BACKUPS_DIR)
+        .filter((f) => DAILY_BACKUP_REGEX.test(f))
+        .sort();
+      while (matchingFiles.length > maxKeep) {
+        const oldest = matchingFiles.shift();
+        if (oldest) {
+          try {
+            fs.unlinkSync(path.join(BACKUPS_DIR, oldest));
+          } catch {}
+        }
+      }
+
+      return res.json({
+        success: true,
+        fileName: safeName,
+        keptCount: matchingFiles.length,
+        defaultDir: BACKUPS_DIR
+      });
+    } catch (err) {
+      console.error('Error writing daily server backup:', err);
+      return res.status(500).json({ error: 'Failed to write daily backup' });
+    }
+  });
+
+  app.get('/api/backup/status', (_req, res) => {
+    try {
+      if (!fs.existsSync(BACKUPS_DIR)) {
+        return res.json({ defaultDir: BACKUPS_DIR, files: [] });
+      }
+      const files = fs
+        .readdirSync(BACKUPS_DIR)
+        .filter((f) => DAILY_BACKUP_REGEX.test(f))
+        .sort()
+        .map((f) => {
+          const stat = fs.statSync(path.join(BACKUPS_DIR, f));
+          return { name: f, size: stat.size, updatedAt: stat.mtime.toISOString() };
+        });
+      return res.json({ defaultDir: BACKUPS_DIR, files });
+    } catch (err) {
+      return res.json({ defaultDir: BACKUPS_DIR, files: [] });
+    }
   });
 
   // Vite middleware in dev or static files in production

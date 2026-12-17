@@ -408,7 +408,7 @@ export const FaceKioskApp: React.FC<FaceKioskAppProps> = ({
                 ? findBestMatchingEmployee(detected.descriptor, activeWithFaces, 0.53)
                 : null;
 
-              ctx.strokeStyle = match ? '#10b981' : '#f59e0b';
+              ctx.strokeStyle = match ? '#10b981' : '#2563eb';
               ctx.lineWidth = 4;
               const corner = Math.min(26, width * 0.22);
 
@@ -626,13 +626,13 @@ export const FaceKioskApp: React.FC<FaceKioskAppProps> = ({
           <div
             className={`px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-2 ${
               punchMode === 'intermedia'
-                ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
+                ? 'bg-blue-500/15 border-blue-500/50 text-blue-300'
                 : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
             }`}
           >
             {punchMode === 'intermedia' ? (
               <>
-                <Coffee className="w-4 h-4 text-amber-400 shrink-0" />
+                <Coffee className="w-4 h-4 text-blue-400 shrink-0" />
                 <span>Modo activo: Salida Intermedia</span>
               </>
             ) : (
@@ -649,12 +649,12 @@ export const FaceKioskApp: React.FC<FaceKioskAppProps> = ({
           className={`relative w-full aspect-[4/3] sm:aspect-[16/10] bg-slate-900 rounded-3xl overflow-hidden border-2 transition-colors shadow-2xl ${
             confirmation
               ? confirmation.alreadyDoneWarning
-                ? 'border-amber-500'
+                ? 'border-slate-500'
                 : confirmation.isIntermediate
-                ? 'border-amber-400'
+                ? 'border-blue-400'
                 : 'border-emerald-400'
               : punchMode === 'intermedia'
-              ? 'border-amber-500/70'
+              ? 'border-blue-500/70'
               : 'border-slate-800'
           }`}
         >
@@ -700,7 +700,7 @@ export const FaceKioskApp: React.FC<FaceKioskAppProps> = ({
           {/* Error fallback */}
           {(cameraError || modelsError) && (
             <div className="absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center p-6 text-center gap-3">
-              <AlertCircle className="w-10 h-10 text-amber-400" />
+              <AlertCircle className="w-10 h-10 text-slate-300" />
               <p className="text-sm font-bold text-white max-w-sm">
                 {cameraError || modelsError}
               </p>
@@ -733,9 +733,9 @@ export const FaceKioskApp: React.FC<FaceKioskAppProps> = ({
                     alt={confirmation.employee.name}
                     className={`w-24 h-24 rounded-2xl object-cover border-2 shadow-xl ${
                       confirmation.alreadyDoneWarning
-                        ? 'border-amber-400'
+                        ? 'border-slate-400'
                         : confirmation.isIntermediate
-                        ? 'border-amber-400'
+                        ? 'border-blue-400'
                         : 'border-emerald-400'
                     }`}
                   />
@@ -748,11 +748,11 @@ export const FaceKioskApp: React.FC<FaceKioskAppProps> = ({
 
               {confirmation.alreadyDoneWarning ? (
                 <>
-                  <AlertCircle className="w-9 h-9 text-amber-400 mb-2" />
+                  <AlertCircle className="w-9 h-9 text-slate-300 mb-2" />
                   <h2 className="text-xl sm:text-2xl font-bold text-white">
                     {confirmation.employee.name}
                   </h2>
-                  <p className="text-sm text-amber-300 mt-1 max-w-md font-medium">
+                  <p className="text-sm text-slate-200 mt-1 max-w-md font-medium">
                     {confirmation.alreadyDoneWarning}
                   </p>
                 </>
@@ -760,7 +760,7 @@ export const FaceKioskApp: React.FC<FaceKioskAppProps> = ({
                 <>
                   <CheckCircle2
                     className={`w-10 h-10 mb-2 ${
-                      confirmation.isIntermediate ? 'text-amber-400' : 'text-emerald-400'
+                      confirmation.isIntermediate ? 'text-blue-400' : 'text-emerald-400'
                     }`}
                   />
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
@@ -774,7 +774,7 @@ export const FaceKioskApp: React.FC<FaceKioskAppProps> = ({
                   <div
                     className={`mt-4 px-5 py-3 rounded-2xl border text-center ${
                       confirmation.isIntermediate
-                        ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                        ? 'bg-blue-500/20 border-blue-400/50 text-blue-200'
                         : 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
                     }`}
                   >
@@ -811,8 +811,8 @@ export const FaceKioskApp: React.FC<FaceKioskAppProps> = ({
             onClick={() => setPunchMode((m) => (m === 'intermedia' ? 'auto' : 'intermedia'))}
             className={`min-h-[56px] px-4 py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer border ${
               punchMode === 'intermedia'
-                ? 'bg-amber-500 border-amber-400 text-slate-950 shadow-lg shadow-amber-500/30'
-                : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-amber-300'
+                ? 'bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-500/30'
+                : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-blue-300'
             }`}
           >
             <Coffee className="w-5 h-5 shrink-0" />
@@ -826,7 +826,7 @@ export const FaceKioskApp: React.FC<FaceKioskAppProps> = ({
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handlePinSubmit}
-            className="bg-white text-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4"
+            className="bg-white text-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-300 space-y-4"
           >
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center">
@@ -843,7 +843,7 @@ export const FaceKioskApp: React.FC<FaceKioskAppProps> = ({
             </div>
 
             {adminPinError && (
-              <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5 font-semibold">
+              <p className="text-xs text-slate-900 bg-slate-100 border border-slate-300 rounded-xl p-2.5 font-semibold">
                 {adminPinError}
               </p>
             )}
@@ -880,7 +880,7 @@ export const FaceKioskApp: React.FC<FaceKioskAppProps> = ({
       {/* Employee Face Enrollment Directory Drawer / Modal */}
       {showEnrollManager && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white text-slate-900 rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+          <div className="bg-white text-slate-900 rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-300">
             <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
               <div>
                 <h3 className="font-bold text-base">Registrar Rostros de Empleados</h3>
@@ -908,7 +908,7 @@ export const FaceKioskApp: React.FC<FaceKioskAppProps> = ({
                   return (
                     <div
                       key={emp.id}
-                      className="p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between gap-3 bg-slate-50/70"
+                      className="p-3.5 rounded-2xl border border-slate-300 flex items-center justify-between gap-3 bg-slate-50/70"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         {emp.facePhoto ? (

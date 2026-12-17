@@ -68,17 +68,17 @@ export const AutoUpdater: React.FC<AutoUpdaterProps> = ({
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 max-w-sm w-full bg-slate-900 text-white rounded-2xl shadow-2xl border border-orange-500/40 p-4 animate-in fade-in slide-in-from-bottom-5 duration-300">
+    <div className="fixed bottom-5 right-5 z-50 max-w-sm w-full bg-slate-900 text-white rounded-2xl shadow-2xl border border-blue-500/40 p-4 animate-in fade-in slide-in-from-bottom-5 duration-300">
       <div className="flex items-start justify-between">
         <div className="flex items-center space-x-2.5">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-500 flex items-center justify-center shrink-0 shadow-md">
-            <ArrowUpCircle className="w-5 h-5 text-white animate-bounce" />
+          <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 shadow-md">
+            <ArrowUpCircle className="w-5 h-5 text-white" />
           </div>
           <div>
             <h4 className="text-sm font-bold text-slate-100 flex items-center gap-1.5">
               <span>Nueva actualización</span>
               {newVersion && (
-                <span className="bg-orange-500/20 text-orange-400 border border-orange-500/30 text-[10px] font-mono px-1.5 py-0.5 rounded">
+                <span className="bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[10px] font-mono px-1.5 py-0.5 rounded">
                   v{newVersion}
                 </span>
               )}
@@ -102,7 +102,7 @@ export const AutoUpdater: React.FC<AutoUpdaterProps> = ({
         <button
           onClick={handleUpdateNow}
           disabled={isUpdating}
-          className="flex-1 flex items-center justify-center gap-2 py-2 px-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-bold rounded-xl shadow transition-all cursor-pointer disabled:opacity-50"
+          className="flex-1 flex items-center justify-center gap-2 py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow transition-all cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isUpdating ? 'animate-spin' : ''}`} />
           <span>{isUpdating ? 'Actualizando...' : 'Actualizar Ahora'}</span>

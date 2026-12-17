@@ -463,7 +463,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
       )}
 
       {/* Top action bar - Fixed sticky header */}
-      <div className="sticky top-16 z-20 bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="sticky top-16 z-20 bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-300 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold">
@@ -489,7 +489,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Calendar className="w-3.5 h-3.5 text-orange-600" />
+              <Calendar className="w-3.5 h-3.5 text-blue-600" />
               <span>Planilla Mensual</span>
             </button>
             <button
@@ -517,7 +517,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
 
       {/* When no ex-employees are registered */}
       {exEmployees.length === 0 ? (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center">
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-300 p-12 text-center">
           <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-slate-400">
             <UserX className="w-8 h-8 text-slate-400" />
           </div>
@@ -539,7 +539,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
         /* DIRECTORY VIEW */
         <div className="space-y-4">
           {/* Search box */}
-          <div className="bg-white p-4 rounded-2xl shadow-xs border border-slate-200 flex items-center gap-3">
+          <div className="bg-white p-4 rounded-2xl shadow-xs border border-slate-300 flex items-center gap-3">
             <Search className="w-4 h-4 text-slate-400 shrink-0 ml-1" />
             <input
               type="text"
@@ -565,7 +565,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
               return (
                 <div
                   key={emp.id}
-                  className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 flex flex-col justify-between hover:border-slate-300 transition-all"
+                  className="bg-white rounded-2xl border border-slate-300 shadow-sm p-5 flex flex-col justify-between hover:border-slate-400 transition-all"
                 >
                   <div>
                     {/* Header with avatar */}
@@ -584,13 +584,13 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                         </div>
                       </div>
 
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-300">
                         Ex Empleado
                       </span>
                     </div>
 
                     {/* Dates box */}
-                    <div className="mt-4 p-3 bg-slate-50/90 rounded-xl border border-slate-200/80 space-y-1.5 text-xs">
+                    <div className="mt-4 p-3 bg-slate-50/90 rounded-xl border border-slate-300 space-y-1.5 text-xs">
                       <div className="flex items-center justify-between text-slate-600">
                         <span className="text-slate-500 flex items-center gap-1.5">
                           <CalendarDays className="w-3.5 h-3.5 text-emerald-600" />
@@ -603,7 +603,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
 
                       <div className="flex items-center justify-between text-slate-600">
                         <span className="text-slate-500 flex items-center gap-1.5">
-                          <CalendarDays className="w-3.5 h-3.5 text-red-500" />
+                          <CalendarDays className="w-3.5 h-3.5 text-slate-500" />
                           <span>Fecha de salida:</span>
                         </span>
                         <span className="font-bold text-slate-800">
@@ -612,7 +612,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                       </div>
 
                       {tenure && (
-                        <div className="flex items-center justify-between text-slate-600 pt-1 border-t border-slate-200/60">
+                        <div className="flex items-center justify-between text-slate-600 pt-1 border-t border-slate-300">
                           <span className="text-slate-500 flex items-center gap-1.5">
                             <Clock className="w-3.5 h-3.5 text-blue-600" />
                             <span>Tiempo laborado:</span>
@@ -626,8 +626,8 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
 
                     {/* Reason / Details */}
                     {emp.exitReason && (
-                      <div className="mt-2.5 text-[11px] text-slate-600 bg-amber-50/70 p-2 rounded-lg border border-amber-200/60">
-                        <span className="font-bold text-amber-900">Motivo: </span>
+                      <div className="mt-2.5 text-[11px] text-slate-600 bg-slate-100 p-2 rounded-lg border border-slate-300">
+                        <span className="font-bold text-slate-900">Motivo: </span>
                         <span>{emp.exitReason}</span>
                       </div>
                     )}
@@ -636,11 +636,11 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                     <div className="mt-3 space-y-1.5 text-xs text-slate-600">
                       <div className="flex items-center justify-between">
                         <span className="text-slate-500 flex items-center gap-1.5">
-                          <DollarSign className="w-3.5 h-3.5 text-orange-600" />
+                          <DollarSign className="w-3.5 h-3.5 text-blue-600" />
                           <span>Última tarifa:</span>
                         </span>
                         <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-orange-700">
+                          <span className="font-bold text-blue-700">
                             {formatCurrencyWithSymbol(emp.hourlyRate, currency.symbol, currency.code)} / h
                           </span>
                           <button
@@ -669,13 +669,13 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                   </div>
 
                   {/* Actions */}
-                  <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div className="mt-5 pt-3 border-t border-slate-300 flex items-center justify-between gap-2">
                     <button
                       onClick={() => {
                         setSelectedExEmpId(emp.id);
                         setActiveSubTab('monthly');
                       }}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                     >
                       <FileSpreadsheet className="w-3.5 h-3.5" />
                       <span>Ver Planilla</span>
@@ -702,7 +702,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                       type="button"
                       onClick={() => setDeletingExEmp(emp)}
                       title="Eliminar ex empleado permanentemente"
-                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -717,7 +717,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
         <div className="space-y-4">
           {/* Fixed Selector Card: Ex-employee pick, Month navigation, & Export options */}
           <div className="sticky top-16 z-30 bg-slate-100/95 backdrop-blur-md pt-0 pb-2 space-y-3">
-            <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-300 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               {/* Employee selector */}
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2">
@@ -743,7 +743,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                 </div>
 
                 {currentExEmp && (
-                  <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-slate-200 text-xs">
+                  <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-slate-300 text-xs">
                     <span className="text-slate-500">
                       Ingreso: <strong>{currentExEmp.startDate ? formatDateDisplay(currentExEmp.startDate) : 'N/D'}</strong>
                     </span>
@@ -770,7 +770,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                       type="button"
                       onClick={() => currentExEmp && setDeletingExEmp(currentExEmp)}
                       title="Eliminar ex empleado permanentemente"
-                      className="ml-1 inline-flex items-center gap-1 text-[11px] font-bold text-red-700 bg-red-50 hover:bg-red-100 px-2 py-0.5 rounded-lg border border-red-200 cursor-pointer transition-colors"
+                      className="ml-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded-lg border border-slate-300 cursor-pointer transition-colors"
                     >
                       <Trash2 className="w-3 h-3" />
                       <span>Eliminar</span>
@@ -781,7 +781,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
 
               {/* Month navigation & Actions */}
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                <div className="flex items-center bg-slate-50 p-1 rounded-xl border border-slate-200">
+                <div className="flex items-center bg-slate-50 p-1 rounded-xl border border-slate-300">
                   <button
                     onClick={handlePrevMonth}
                     title="Mes anterior"
@@ -807,7 +807,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                   type="month"
                   value={monthStr}
                   onChange={(e) => setMonthStr(e.target.value)}
-                  className="bg-white border border-slate-200 text-slate-700 text-xs font-semibold px-2.5 py-1.5 rounded-xl cursor-pointer"
+                  className="bg-white border border-slate-300 text-slate-700 text-xs font-semibold px-2.5 py-1.5 rounded-xl cursor-pointer"
                 />
 
                 {/* Historial de Salarios button in toolbar */}
@@ -847,7 +847,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                     type="button"
                     onClick={() => setDeletingExEmp(currentExEmp)}
                     title="Eliminar ex empleado permanentemente"
-                    className="sm:hidden flex items-center gap-1 px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                    className="sm:hidden flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Eliminar</span>
@@ -858,7 +858,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
 
             {/* KPI Summary Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-200">
+              <div className="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-300">
                 <span className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   Total Horas
                 </span>
@@ -870,7 +870,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                 </span>
               </div>
 
-              <div className="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-200">
+              <div className="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-300">
                 <span className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   Días Trabajados
                 </span>
@@ -882,13 +882,13 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                 </span>
               </div>
 
-              <div className="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-200">
+              <div className="bg-white p-3.5 rounded-2xl shadow-xs border border-slate-300">
                 <div className="flex items-center justify-between">
                   <span className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                     Tarifa por Hora
                   </span>
                   {hasMultipleRatesInMonth ? (
-                    <span className="text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded">
+                    <span className="text-[9px] bg-blue-100 text-blue-800 font-bold px-1.5 py-0.5 rounded">
                       Escalonada
                     </span>
                   ) : (
@@ -914,7 +914,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                 </span>
               </div>
 
-              <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-3.5 rounded-2xl shadow-xs border border-blue-500">
+              <div className="bg-blue-600 text-white p-3.5 rounded-2xl shadow-xs border border-blue-500">
                 <span className="block text-[11px] font-bold text-blue-100 uppercase tracking-wider">
                   Total Estimado
                 </span>
@@ -931,17 +931,17 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
           </div>
 
           {/* Table of the Month */}
-          <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+          <div className="bg-white rounded-2xl shadow-xs border border-slate-300 overflow-hidden">
+            <div className="p-4 border-b border-slate-300 flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2">
-                <FileSpreadsheet className="w-4 h-4 text-orange-600" />
+                <FileSpreadsheet className="w-4 h-4 text-blue-600" />
                 <span>
                   Registro Diario de {currentExEmp?.name} · {formatMonthSpanish(monthStr)}
                 </span>
               </h3>
               <div className="flex items-center gap-2">
                 {hasMultipleRatesInMonth && (
-                  <span className="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-lg font-bold">
+                  <span className="text-[11px] bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded-lg font-bold">
                     Tarifa escalonada aplicada
                   </span>
                 )}
@@ -953,7 +953,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
 
             <div className="overflow-x-auto max-h-[calc(100vh-280px)] overflow-y-auto">
               <table className="w-full text-left border-collapse text-xs">
-                <thead className="sticky top-0 z-20 bg-slate-100 shadow-xs border-b border-slate-200">
+                <thead className="sticky top-0 z-20 bg-slate-100 shadow-xs border-b border-slate-400">
                   <tr className="text-slate-600 font-bold uppercase tracking-wider">
                     <th className="py-2.5 px-3">Fecha y Día</th>
                     <th className="py-2.5 px-3">1er Turno (Mañana)</th>
@@ -965,7 +965,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                     <th className="py-2.5 px-3 text-center">Acción</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-300">
                   {allDays.map(dateStr => {
                     const rec = getRecordForDate(dateStr);
                     const isSun = isSunday(dateStr);
@@ -979,7 +979,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                       <tr
                         key={dateStr}
                         className={`hover:bg-slate-50/80 transition-colors ${
-                          isSun ? 'bg-amber-50/30' : ''
+                          isSun ? 'bg-slate-50/80' : ''
                         }`}
                       >
                         <td className="py-2 px-3 whitespace-nowrap">
@@ -1005,7 +1005,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                           {rec.intermediateExits && rec.intermediateExits.length > 0 ? (
                             <div className="flex flex-wrap gap-1">
                               {rec.intermediateExits.map((ex, idx) => (
-                                <span key={idx} className="bg-red-50 text-red-700 text-[10px] font-semibold px-1.5 py-0.5 rounded border border-red-200">
+                                <span key={idx} className="bg-slate-100 text-slate-700 text-[10px] font-semibold px-1.5 py-0.5 rounded border border-slate-300">
                                   {ex.exitTime}-{ex.returnTime}
                                 </span>
                               ))}
@@ -1051,7 +1051,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
 
                         <td className="py-2 px-3 text-xs text-slate-600 max-w-[200px] truncate">
                           {rec.isAbsent ? (
-                            <span className="inline-block bg-red-100 text-red-800 text-[10px] font-bold px-2 py-0.5 rounded">
+                            <span className="inline-block bg-slate-800 text-white text-[10px] font-bold px-2 py-0.5 rounded">
                               Ausente
                             </span>
                           ) : rec.notes ? (
@@ -1083,8 +1083,8 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
       {/* Edit Record Modal (for adjustments to historical records) */}
       {editingDateStr && currentExEmp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-300">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-300">
               <h3 className="font-bold text-slate-900 text-sm">
                 Editar Registro · {formatDateDisplay(editingDateStr)}
               </h3>
@@ -1164,7 +1164,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                 />
               </div>
 
-              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+              <div className="pt-3 flex justify-end gap-2 border-t border-slate-300">
                 <button
                   type="button"
                   onClick={() => setEditingDateStr(null)}
@@ -1187,8 +1187,8 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
       {/* Edit Dates Modal */}
       {editingDatesEmp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-300">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-300">
               <h3 className="font-bold text-slate-900 text-sm">
                 Fechas de Empleo · {editingDatesEmp.name}
               </h3>
@@ -1244,7 +1244,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                 />
               </div>
 
-              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+              <div className="pt-3 flex justify-end gap-2 border-t border-slate-300">
                 <button
                   type="button"
                   onClick={() => setEditingDatesEmp(null)}
@@ -1312,8 +1312,8 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
             }
           `}</style>
 
-          <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full border border-slate-200 overflow-hidden my-auto max-h-[96vh] flex flex-col">
-            <div className="p-3.5 sm:p-4 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white print:hidden">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full border border-slate-300 overflow-hidden my-auto max-h-[96vh] flex flex-col">
+            <div className="p-3.5 sm:p-4 border-b border-slate-300 flex items-center justify-between bg-slate-900 text-white print:hidden">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-blue-600/30 rounded-xl text-blue-400">
                   <Printer className="w-5 h-5 text-blue-400" />
@@ -1352,17 +1352,24 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
 
             {/* Printable Area */}
             <div id="printable-a4-ex-monthly-grid" className="p-4 sm:p-6 overflow-y-auto space-y-3 bg-white text-slate-800 font-sans text-xs">
-              <div className="flex items-start justify-between border-b-2 border-slate-900 pb-2.5 page-break-avoid">
-                <div>
-                  <span className="text-[9px] font-black uppercase tracking-widest text-blue-700 block">
-                    ARCHIVO HISTÓRICO DE EX EMPLEADOS
-                  </span>
-                  <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight">
-                    Planilla Mensual de Control de Horas
-                  </h2>
-                  <p className="text-[10px] text-slate-600 font-medium">
-                    Registro de turnos, jornadas y liquidación de ex empleado
-                  </p>
+              <div className="flex items-center justify-between gap-3 border-b-2 border-slate-900 pb-2.5 page-break-avoid">
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src="/assets/aistudio/WhatsApp_Image_2026-05-18_at_16.41.36_db172496.jpeg"
+                    alt="Logo de la Empresa"
+                    className="h-11 sm:h-12 w-auto object-contain shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <span className="text-[9px] font-black uppercase tracking-widest text-blue-700 block">
+                      ARCHIVO HISTÓRICO DE EX EMPLEADOS
+                    </span>
+                    <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight">
+                      Planilla Mensual de Control de Horas
+                    </h2>
+                    <p className="text-[10px] text-slate-600 font-medium">
+                      Registro de turnos, jornadas y liquidación de ex empleado
+                    </p>
+                  </div>
                 </div>
                 <div className="text-right text-[10px] text-slate-600 shrink-0">
                   <span className="text-sm font-extrabold text-slate-900 capitalize block">
@@ -1376,7 +1383,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
 
               {/* Employee metadata & 5 metrics */}
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-300 text-[10px] page-break-avoid">
-                <div className="border-r border-slate-200 pr-2">
+                <div className="border-r border-slate-300 pr-2">
                   <span className="block text-[8.5px] uppercase font-bold text-slate-500">Ex Empleado</span>
                   <span className="font-extrabold text-slate-900 text-xs block truncate">{currentExEmp.name}</span>
                   <span className="text-[9px] text-slate-600 block truncate">{currentExEmp.role}</span>
@@ -1385,7 +1392,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                   </span>
                 </div>
 
-                <div className="border-r border-slate-200 pr-2">
+                <div className="border-r border-slate-300 pr-2">
                   <span className="block text-[8.5px] uppercase font-bold text-slate-500">Días Trabajados</span>
                   <p className="font-black text-slate-900 text-base leading-tight mt-0.5">
                     {workedDaysCount} <span className="text-[10px] font-semibold text-slate-600">días</span>
@@ -1395,9 +1402,9 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                   </p>
                 </div>
 
-                <div className="border-r border-slate-200 pr-2">
+                <div className="border-r border-slate-300 pr-2">
                   <span className="block text-[8.5px] uppercase font-bold text-slate-500">Salidas Intermedias</span>
-                  <p className="font-black text-amber-700 text-base leading-tight mt-0.5">
+                  <p className="font-black text-slate-700 text-base leading-tight mt-0.5">
                     -{totalDeductedExitsHours.toFixed(2)} <span className="text-[10px] font-semibold">h</span>
                   </p>
                   <p className="text-[8.5px] text-slate-500">
@@ -1405,7 +1412,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                   </p>
                 </div>
 
-                <div className="border-r border-slate-200 pr-2 bg-blue-50/60 p-1 rounded-lg">
+                <div className="border-r border-slate-300 pr-2 bg-blue-50/60 p-1 rounded-lg">
                   <span className="block text-[8.5px] uppercase font-bold text-blue-700">Total Horas Netas</span>
                   <p className="font-black text-blue-800 text-base leading-tight mt-0.5">
                     {totalMonthHours.toFixed(2)} <span className="text-[10px] font-semibold">h</span>
@@ -1428,7 +1435,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
 
               {/* Rate breakdown notice if multiple rates */}
               {hasMultipleRatesInMonth && (
-                <div className="bg-amber-50 border border-amber-200 rounded-lg p-1.5 text-[9px] text-amber-900 flex items-center justify-between page-break-avoid">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-1.5 text-[9px] text-blue-900 flex items-center justify-between page-break-avoid">
                   <span className="font-bold">⚡ Desglose de Tarifas Aplicadas en el Mes: </span>
                   <span className="font-semibold">
                     {rateBreakdownList.map(r => `${r.hours.toFixed(2)}h a ${formatCurrencyWithSymbol(r.rate, currency.symbol, currency.code)}/h (${formatCurrencyWithSymbol(r.subtotal, currency.symbol, currency.code)})`).join(' · ')}
@@ -1441,16 +1448,16 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                 <table className="w-full text-left border-collapse text-[9px] leading-tight">
                   <thead>
                     <tr className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300 uppercase text-[8.5px]">
-                      <th className="py-1 px-1.5 border-r border-slate-200">Fecha y Día</th>
-                      <th className="py-1 px-1.5 border-r border-slate-200">1er Turno (Mañana)</th>
-                      <th className="py-1 px-1.5 border-r border-slate-200">Salidas Intermedias</th>
-                      <th className="py-1 px-1.5 border-r border-slate-200">2do Turno (Tarde)</th>
-                      <th className="py-1 px-1.5 text-right border-r border-slate-200">Total Horas</th>
-                      <th className="py-1 px-1.5 text-right border-r border-slate-200">Tarifa / Subtotal</th>
+                      <th className="py-1 px-1.5 border-r border-slate-300">Fecha y Día</th>
+                      <th className="py-1 px-1.5 border-r border-slate-300">1er Turno (Mañana)</th>
+                      <th className="py-1 px-1.5 border-r border-slate-300">Salidas Intermedias</th>
+                      <th className="py-1 px-1.5 border-r border-slate-300">2do Turno (Tarde)</th>
+                      <th className="py-1 px-1.5 text-right border-r border-slate-300">Total Horas</th>
+                      <th className="py-1 px-1.5 text-right border-r border-slate-300">Tarifa / Subtotal</th>
                       <th className="py-1 px-1.5">Estado / Observación</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
+                  <tbody className="divide-y divide-slate-300">
                     {allDays.map(dateStr => {
                       const rec = getRecordForDate(dateStr);
                       const sunday = isSunday(dateStr);
@@ -1460,24 +1467,24 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                       const hasHours = (rec.totalHours || 0) > 0;
 
                       return (
-                        <tr key={dateStr} className={sunday ? 'bg-amber-50/25' : rec.isAbsent ? 'bg-red-50/30' : 'hover:bg-slate-50'}>
-                          <td className="py-1 px-1.5 font-bold whitespace-nowrap border-r border-slate-200">
-                            {dayName} {sunday && <span className="text-amber-800 text-[8px] font-bold">(Dom)</span>}
+                        <tr key={dateStr} className={sunday ? 'bg-slate-50' : rec.isAbsent ? 'bg-slate-100' : 'hover:bg-slate-50'}>
+                          <td className="py-1 px-1.5 font-bold whitespace-nowrap border-r border-slate-300">
+                            {dayName} {sunday && <span className="text-slate-600 text-[8px] font-bold">(Dom)</span>}
                           </td>
-                          <td className="py-1 px-1.5 whitespace-nowrap border-r border-slate-200 text-slate-700">
+                          <td className="py-1 px-1.5 whitespace-nowrap border-r border-slate-300 text-slate-700">
                             {rec.isAbsent ? (
-                              <span className="text-red-600 font-semibold italic">Ausente</span>
+                              <span className="text-slate-800 font-semibold italic">Ausente</span>
                             ) : rec.entry1 && rec.exit1 ? (
                               `${rec.entry1} - ${rec.exit1}`
                             ) : (
                               '--'
                             )}
                           </td>
-                          <td className="py-1 px-1.5 border-r border-slate-200 text-slate-700">
+                          <td className="py-1 px-1.5 border-r border-slate-300 text-slate-700">
                             {rec.intermediateExits && rec.intermediateExits.length > 0 ? (
                               <div className="flex flex-wrap gap-1">
                                 {rec.intermediateExits.map((x, idx) => (
-                                  <span key={idx} className="text-red-700 font-semibold bg-red-50 px-1 rounded text-[8px] border border-red-200">
+                                  <span key={idx} className="text-slate-700 font-semibold bg-slate-100 px-1 rounded text-[8px] border border-slate-300">
                                     {x.exitTime}-{x.returnTime}
                                   </span>
                                 ))}
@@ -1486,7 +1493,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                               '--'
                             )}
                           </td>
-                          <td className="py-1 px-1.5 whitespace-nowrap border-r border-slate-200 text-slate-700">
+                          <td className="py-1 px-1.5 whitespace-nowrap border-r border-slate-300 text-slate-700">
                             {rec.isAbsent ? (
                               '--'
                             ) : rec.entry2 && rec.exit2 ? (
@@ -1495,12 +1502,12 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                               '--'
                             )}
                           </td>
-                          <td className="py-1 px-1.5 text-right font-black border-r border-slate-200 whitespace-nowrap">
+                          <td className="py-1 px-1.5 text-right font-black border-r border-slate-300 whitespace-nowrap">
                             <span className={hasHours ? 'text-slate-900' : 'text-slate-400'}>
                               {hasHours ? `${rec.totalHours?.toFixed(2)} h` : '0.00 h'}
                             </span>
                           </td>
-                          <td className="py-1 px-1.5 text-right whitespace-nowrap border-r border-slate-200">
+                          <td className="py-1 px-1.5 text-right whitespace-nowrap border-r border-slate-300">
                             {hasHours ? (
                               <div className="flex items-center justify-end gap-1.5">
                                 <span className="text-[8px] text-slate-500 font-medium">
@@ -1516,7 +1523,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                           </td>
                           <td className="py-1 px-1.5 text-slate-500 italic truncate max-w-[170px]">
                             {rec.isAbsent ? (
-                              <span className="text-red-600 font-semibold not-italic">Falta</span>
+                              <span className="text-slate-800 font-semibold not-italic">Falta</span>
                             ) : (
                               rec.notes || '--'
                             )}
@@ -1530,7 +1537,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                       <td colSpan={2} className="py-1 px-1.5 uppercase font-black text-slate-800 border-r border-slate-300">
                         TOTALES ({allDays.length} DÍAS):
                       </td>
-                      <td className="py-1 px-1.5 text-amber-800 font-bold border-r border-slate-300">
+                      <td className="py-1 px-1.5 text-slate-700 font-bold border-r border-slate-300">
                         {totalDeductedExitsHours > 0 ? `-${totalDeductedExitsHours.toFixed(2)} h salidas` : '--'}
                       </td>
                       <td className="py-1 px-1.5 border-r border-slate-300"></td>
@@ -1555,9 +1562,9 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
       {/* Historial de Cambios de Salario Modal */}
       {showRateHistoryModal && rateModalEmployee && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 my-8 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-300 my-8 animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div className="p-5 border-b border-slate-300 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className={`w-10 h-10 rounded-xl ${rateModalEmployee.color || 'bg-slate-700'} text-white font-bold flex items-center justify-center text-sm shadow-xs shrink-0`}>
                   {rateModalEmployee.name.split(' ').map(n => n[0]).slice(0, 2).join('')}
@@ -1613,7 +1620,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                           className={`flex items-center justify-between p-3 rounded-xl border text-xs transition-all ${
                             isLast
                               ? 'bg-blue-50/70 border-blue-200 shadow-2xs'
-                              : 'bg-slate-50/70 border-slate-200'
+                              : 'bg-slate-50/70 border-slate-300'
                           }`}
                         >
                           <div className="flex items-center gap-3">
@@ -1657,7 +1664,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                                   }
                                 }}
                                 title="Eliminar registro de tarifa"
-                                className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                                className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -1671,7 +1678,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
               </div>
 
               {/* Formulario para registrar nuevo aumento o corrección histórica */}
-              <form onSubmit={handleAddRateToHistory} className="border border-blue-200 rounded-xl p-4 bg-gradient-to-br from-blue-50/40 to-slate-50/60 space-y-3.5">
+              <form onSubmit={handleAddRateToHistory} className="border border-blue-200 rounded-xl p-4 bg-slate-50 space-y-3.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 font-bold text-xs text-blue-900">
                     <ArrowUpRight className="w-4 h-4 text-blue-600" />
@@ -1750,7 +1757,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex justify-end rounded-b-2xl">
+            <div className="p-4 border-t border-slate-300 bg-slate-50/50 flex justify-end rounded-b-2xl">
               <button
                 type="button"
                 onClick={() => {
@@ -1769,9 +1776,9 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
       {/* Modal de Confirmación para Eliminar Ex Empleado */}
       {deletingExEmp && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-300 overflow-hidden animate-in zoom-in-95 duration-150">
             <div className="p-5 flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-xl bg-slate-200 text-slate-800 flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
@@ -1784,7 +1791,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
               </div>
             </div>
 
-            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-300 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeletingExEmp(null)}
@@ -1795,7 +1802,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
               <button
                 type="button"
                 onClick={confirmDeleteExEmployee}
-                className="min-h-[40px] px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Eliminar Permanentemente</span>

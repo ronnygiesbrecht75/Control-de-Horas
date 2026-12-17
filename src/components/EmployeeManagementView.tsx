@@ -25,7 +25,8 @@ import {
   KeyRound,
   QrCode,
   Umbrella,
-  ScanFace
+  ScanFace,
+  Search
 } from 'lucide-react';
 import { 
   formatCurrencyWithSymbol, 
@@ -53,38 +54,15 @@ interface EmployeeManagementViewProps {
 }
 
 const COLORS = [
+  'bg-blue-500',
   'bg-blue-600',
-  'bg-sky-500',
-  'bg-cyan-600',
-  'bg-teal-600',
-  'bg-emerald-600',
-  'bg-green-600',
-  'bg-lime-600',
-  'bg-yellow-500',
-  'bg-amber-500',
-  'bg-orange-500',
-  'bg-orange-700',
-  'bg-red-500',
-  'bg-red-600',
-  'bg-rose-500',
-  'bg-rose-600',
-  'bg-pink-500',
-  'bg-pink-600',
-  'bg-fuchsia-600',
-  'bg-purple-600',
-  'bg-violet-600',
-  'bg-indigo-600',
   'bg-blue-700',
-  'bg-teal-700',
-  'bg-emerald-800',
-  'bg-amber-700',
+  'bg-emerald-500',
+  'bg-emerald-600',
+  'bg-emerald-700',
   'bg-slate-600',
   'bg-slate-700',
-  'bg-slate-800',
-  'bg-zinc-700',
-  'bg-zinc-800',
-  'bg-stone-600',
-  'bg-stone-800'
+  'bg-slate-800'
 ];
 
 export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
@@ -101,7 +79,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
 }) => {
   const [showModal, setShowModal] = useState(false);
   const [editingEmp, setEditingEmp] = useState<Employee | null>(null);
-  const [filterFrequency, setFilterFrequency] = useState<'all' | 'quincenal' | 'mensual'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string>('');
 
   // License & Face Kiosk modal state
@@ -122,6 +100,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
   const [deactivateReason, setDeactivateReason] = useState<string>('');
 
   // Form fields
+  const [empCode, setEmpCode] = useState('');
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
   const [hourlyRate, setHourlyRate] = useState<number>(18000);
@@ -129,6 +108,8 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
   const [rateEffectiveDate, setRateEffectiveDate] = useState<string>('');
   const [rateChangeReason, setRateChangeReason] = useState<string>('');
   const [monthlyBaseSalary, setMonthlyBaseSalary] = useState<number | undefined>(undefined);
+  const [normalHoursPerDay, setNormalHoursPerDay] = useState<number | undefined>(undefined);
+  const [overtimeBonusRate, setOvertimeBonusRate] = useState<number | undefined>(undefined);
   const [paymentFrequency, setPaymentFrequency] = useState<PaymentFrequency>('quincenal');
   const [defaultEntry1, setDefaultEntry1] = useState('07:00');
   const [defaultExit1, setDefaultExit1] = useState('11:30');
@@ -156,6 +137,8 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
 
   const openAddModal = () => {
     setEditingEmp(null);
+    const activeCount = employees.filter(e => e.active).length;
+    setEmpCode(String(activeCount + 1));
     setName('');
     setRole('Operario');
     const initRate = 18000;
@@ -167,6 +150,8 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
       { effectiveDate: initStart, rate: initRate, notes: 'Tarifa inicial' }
     ]);
     setMonthlyBaseSalary(undefined);
+    setNormalHoursPerDay(undefined);
+    setOvertimeBonusRate(undefined);
     setPaymentFrequency('quincenal');
     setDefaultEntry1('07:00');
     setDefaultExit1('11:30');
@@ -185,6 +170,8 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
 
   const openEditModal = (emp: Employee) => {
     setEditingEmp(emp);
+    const activeIdx = employees.filter(e => e.active).findIndex(e => e.id === emp.id);
+    setEmpCode(emp.code || (activeIdx >= 0 ? String(activeIdx + 1) : ''));
     setName(emp.name);
     setRole(emp.role);
     setHourlyRate(emp.hourlyRate || 0);
@@ -201,6 +188,8 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
     setRateEffectiveDate(getTodayDateStr());
     setRateChangeReason('');
     setMonthlyBaseSalary(emp.monthlyBaseSalary);
+    setNormalHoursPerDay(emp.normalHoursPerDay);
+    setOvertimeBonusRate(emp.overtimeBonusRate);
     setPaymentFrequency(emp.paymentFrequency || 'mensual');
     setDefaultEntry1(emp.defaultEntry1 || '07:00');
     setDefaultExit1(emp.defaultExit1 || '11:30');
@@ -342,11 +331,14 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
     if (editingEmp) {
       onUpdateEmployee({
         ...editingEmp,
+        code: empCode.trim() || undefined,
         name: name.trim(),
         role: role.trim() || 'Empleado',
         hourlyRate: currentRateToday,
         rateHistory: history,
         monthlyBaseSalary: monthlyBaseSalary && monthlyBaseSalary > 0 ? Number(monthlyBaseSalary) : undefined,
+        normalHoursPerDay: normalHoursPerDay && normalHoursPerDay > 0 ? Number(normalHoursPerDay) : undefined,
+        overtimeBonusRate: overtimeBonusRate && overtimeBonusRate > 0 ? Number(overtimeBonusRate) : undefined,
         paymentFrequency,
         defaultEntry1,
         defaultExit1,
@@ -367,11 +359,14 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
       showToast(`Empleado ${name.trim()} actualizado correctamente.`);
     } else {
       onAddEmployee({
+        code: empCode.trim() || undefined,
         name: name.trim(),
         role: role.trim() || 'Empleado',
         hourlyRate: currentRateToday,
         rateHistory: history,
         monthlyBaseSalary: monthlyBaseSalary && monthlyBaseSalary > 0 ? Number(monthlyBaseSalary) : undefined,
+        normalHoursPerDay: normalHoursPerDay && normalHoursPerDay > 0 ? Number(normalHoursPerDay) : undefined,
+        overtimeBonusRate: overtimeBonusRate && overtimeBonusRate > 0 ? Number(overtimeBonusRate) : undefined,
         paymentFrequency,
         defaultEntry1,
         defaultExit1,
@@ -441,8 +436,8 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
   };
 
   const activeEmployees = employees.filter(e => e.active);
-  const exEmployeesCount = employees.filter(e => !e.active).length;
-  const pendingVacationsCount = vacations.filter(v => v.status === 'pendiente').length;
+  const activeVacations = vacations.filter(v => activeEmployees.some(e => e.id === v.employeeId));
+  const pendingVacationsCount = activeVacations.filter(v => v.status === 'pendiente').length;
 
   const handleOpenVacationsModal = () => {
     if (!vacEmpId && activeEmployees.length > 0) {
@@ -485,16 +480,17 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
     showToast('Registro de vacaciones eliminado.');
   };
 
-  const filteredEmployees = employees.filter(emp => {
-    // Show active employees by default in this view
-    if (!emp.active) return false;
-    if (filterFrequency === 'all') return true;
-    const freq = emp.paymentFrequency || 'mensual';
-    return freq === filterFrequency;
-  });
+  const normalizeText = (val: string) =>
+    val.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
-  const quincenalesCount = activeEmployees.filter(e => e.paymentFrequency === 'quincenal').length;
-  const mensualesCount = activeEmployees.filter(e => (e.paymentFrequency || 'mensual') === 'mensual').length;
+  const normalizedQuery = normalizeText(searchQuery);
+  const filteredEmployees = employees.filter(emp => {
+    if (!emp.active) return false;
+    if (!normalizedQuery) return true;
+    const matchName = normalizeText(emp.name).includes(normalizedQuery);
+    const matchCode = emp.code ? normalizeText(emp.code).includes(normalizedQuery) : false;
+    return matchName || matchCode;
+  });
 
   return (
     <div className="space-y-6">
@@ -507,7 +503,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
       )}
 
       {/* Top action bar - Fixed sticky header */}
-      <div className="sticky top-16 z-20 bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="sticky top-16 z-20 bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-300 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <Users className="w-5 h-5 text-blue-600" />
@@ -519,51 +515,40 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Frequency filter tabs */}
-          <div className="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">
-            <button
-              onClick={() => setFilterFrequency('all')}
-              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                filterFrequency === 'all'
-                  ? 'bg-white text-slate-900 shadow-2xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Todos ({activeEmployees.length})
-            </button>
-            <button
-              onClick={() => setFilterFrequency('quincenal')}
-              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                filterFrequency === 'quincenal'
-                  ? 'bg-purple-600 text-white shadow-2xs font-bold'
-                  : 'text-slate-600 hover:text-purple-700'
-              }`}
-            >
-              Quincenal 15d ({quincenalesCount})
-            </button>
-            <button
-              onClick={() => setFilterFrequency('mensual')}
-              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                filterFrequency === 'mensual'
-                  ? 'bg-blue-600 text-white shadow-2xs font-bold'
-                  : 'text-slate-600 hover:text-blue-700'
-              }`}
-            >
-              Mensual 30d ({mensualesCount})
-            </button>
+          {/* Buscador por nombre */}
+          <div className="relative w-full sm:w-64">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar por nombre..."
+              aria-label="Buscar empleado por nombre"
+              className="w-full h-9 pl-8 pr-7 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer"
+                title="Limpiar búsqueda"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           {/* Botón de Vacaciones y Solicitudes Móviles */}
           <button
             type="button"
             onClick={handleOpenVacationsModal}
-            className="flex items-center gap-1.5 px-3 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold rounded-xl transition-colors shrink-0 cursor-pointer border border-teal-200 relative"
+            className="flex items-center gap-1.5 px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold rounded-xl transition-colors shrink-0 cursor-pointer border border-blue-200 relative"
             title="Administrar días de vacaciones y solicitudes de empleados"
           >
-            <Umbrella className="w-3.5 h-3.5 text-teal-600" />
+            <Umbrella className="w-3.5 h-3.5 text-blue-600" />
             <span>Vacaciones</span>
             {pendingVacationsCount > 0 && (
-              <span className="px-1.5 py-0.2 bg-amber-500 text-white rounded-full text-[10px] font-black">
+              <span className="px-1.5 py-0.2 bg-blue-600 text-white rounded-full text-[10px] font-black">
                 {pendingVacationsCount}
               </span>
             )}
@@ -580,18 +565,6 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
             <span>Kiosco Facial</span>
           </button>
 
-          {/* Jump to Ex Empleados */}
-          {onGoToExEmployees && (
-            <button
-              onClick={onGoToExEmployees}
-              className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors shrink-0 cursor-pointer border border-slate-200"
-              title="Ver archivo de empleados anteriores y sus planillas"
-            >
-              <UserX className="w-3.5 h-3.5 text-slate-600" />
-              <span>Ex Empleados ({exEmployeesCount})</span>
-            </button>
-          )}
-
           <button
             onClick={openAddModal}
             className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors shrink-0 cursor-pointer"
@@ -604,267 +577,241 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
 
       {/* Employees grid */}
       {filteredEmployees.length === 0 ? (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center">
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-300 p-12 text-center">
           <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-slate-400">
             <Users className="w-8 h-8" />
           </div>
           <h3 className="text-base font-bold text-slate-800">
-            {activeEmployees.length === 0 ? 'No hay empleados activos' : 'No hay empleados con este filtro'}
+            {activeEmployees.length === 0 ? 'No hay empleados activos' : 'No se encontraron empleados'}
           </h3>
           <p className="text-sm text-slate-500 max-w-md mx-auto mt-1 mb-6">
             {activeEmployees.length === 0
               ? 'Agregue un nuevo empleado con su fecha de comienzo, cargo y tarifa por hora.'
-              : 'Cambie el filtro para ver todos los empleados registrados.'}
+              : `No hay coincidencias para "${searchQuery}".`}
           </p>
-          <button
-            onClick={openAddModal}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors cursor-pointer"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>Agregar Primer Empleado</span>
-          </button>
+          {activeEmployees.length === 0 ? (
+            <button
+              onClick={openAddModal}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors cursor-pointer"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>Agregar Primer Empleado</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+            >
+              <span>Limpiar búsqueda</span>
+            </button>
+          )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filteredEmployees.map(emp => {
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+          {filteredEmployees.map((emp, idx) => {
             const isQuincenal = emp.paymentFrequency === 'quincenal';
             const tenure = calculateTenure(emp.startDate, emp.endDate);
+            const avatarColor = emp.color && COLORS.includes(emp.color) ? emp.color : COLORS[idx % COLORS.length];
+            const hasFace = Boolean(emp.faceDescriptors && emp.faceDescriptors.length > 0);
+            const initials = emp.name.split(' ').map(n => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'EM';
 
             return (
               <div
                 key={emp.id}
-                className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:border-slate-300 p-5 flex flex-col justify-between transition-all"
+                className="bg-white rounded-xl border border-slate-300 shadow-xs hover:border-slate-400 p-3 flex flex-col justify-between transition-colors"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center space-x-3">
-                      <div className={`w-12 h-12 rounded-xl ${emp.color || 'bg-blue-600'} text-white font-bold flex items-center justify-center text-sm shadow-sm`}>
-                        {emp.name.split(' ').map(n => n[0]).slice(0, 2).join('')}
+                  {/* Encabezado compacto */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className={`w-8 h-8 rounded-lg ${avatarColor} text-white font-bold flex items-center justify-center text-xs shrink-0`}>
+                        {initials}
                       </div>
-                      <div>
-                        <h3 className="font-bold text-slate-900 leading-snug">
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-slate-900 text-[13px] leading-tight truncate">
                           {emp.name}
                         </h3>
-                        <p className="text-xs font-semibold text-slate-500">
+                        <p className="text-[10px] text-slate-500 mt-0.5 truncate">
                           {emp.role}
+                          {emp.code ? ` · #${emp.code}` : ''}
+                          {' · '}
+                          {isQuincenal ? '15d' : '30d'}
                         </p>
                       </div>
                     </div>
 
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                    <span className="text-[10px] font-bold text-emerald-700 shrink-0 whitespace-nowrap pt-0.5">
                       Activo
                     </span>
                   </div>
 
-                  {/* Payment frequency badge */}
-                  <div className="mt-3">
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${
-                      isQuincenal 
-                        ? 'bg-purple-50 text-purple-700 border border-purple-200' 
-                        : 'bg-blue-50 text-blue-700 border border-blue-200'
-                    }`}>
-                      <Calendar className="w-3.5 h-3.5" />
-                      <span>{isQuincenal ? 'Pago Quincenal (15 días)' : 'Pago Mensual (30 días)'}</span>
-                    </span>
-                  </div>
-
-                  {/* Employment dates box */}
-                  {emp.startDate && (
-                    <div className="mt-2.5 p-2.5 bg-slate-50/80 rounded-xl border border-slate-200/70 space-y-1 text-xs">
-                      <div className="flex items-center justify-between text-slate-600">
-                        <span className="flex items-center gap-1.5 text-slate-500">
-                          <CalendarDays className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Inicio:</span>
-                        </span>
-                        <span className="font-semibold text-slate-800">
-                          {formatDateDisplay(emp.startDate)}
-                        </span>
-                      </div>
-                      {tenure && (
-                        <div className="flex items-center justify-between text-slate-600 pt-0.5 border-t border-slate-200/50">
-                          <span className="flex items-center gap-1.5 text-slate-500">
-                            <Clock className="w-3.5 h-3.5 text-blue-600" />
-                            <span>Antigüedad:</span>
-                          </span>
-                          <span className="font-semibold text-blue-700 text-[11px]">
-                            {tenure}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Rate and schedule box */}
-                  <div className="mt-3 pt-3 border-t border-slate-100 space-y-2 text-xs">
-                    <div className="flex items-center justify-between text-slate-600">
-                      <span className="flex items-center gap-1.5 text-slate-500">
-                        <DollarSign className="w-3.5 h-3.5 text-blue-600" />
-                        <span>Tarifa actual:</span>
-                      </span>
-                      <span className="font-extrabold text-orange-700">
-                        {formatCurrencyWithSymbol(emp.hourlyRate, currency.symbol, currency.code)} / h
+                  {/* Datos principales en filas limpias y compactas */}
+                  <div className="mt-2.5 pt-2.5 border-t border-slate-200 space-y-1.5 text-[11px] leading-tight">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-slate-500 shrink-0">Tarifa</span>
+                      <span className="font-bold text-blue-700 tabular-nums whitespace-nowrap">
+                        {formatCurrencyWithSymbol(emp.hourlyRate, currency.symbol, currency.code)}/h
                       </span>
                     </div>
 
-                    {/* Botón de Historial de Tarifas / Aumento */}
-                    <button
-                      type="button"
-                      onClick={() => openRateHistoryModal(emp)}
-                      className="w-full py-1.5 px-2.5 bg-amber-50 hover:bg-amber-100/90 text-amber-900 border border-amber-200/80 rounded-xl flex items-center justify-between text-[11px] font-bold transition-all cursor-pointer shadow-2xs"
-                      title="Ver historial de salarios o registrar un nuevo aumento con fecha de vigencia"
-                    >
-                      <span className="flex items-center gap-1.5 truncate">
-                        <TrendingUp className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                        <span>Historial / Aumentos</span>
-                        {emp.rateHistory && emp.rateHistory.length > 1 && (
-                          <span className="bg-amber-200/90 text-amber-900 text-[10px] px-1.5 py-0.2 rounded-full font-extrabold">
-                            {emp.rateHistory.length} tarifas
-                          </span>
-                        )}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-500 truncate">
+                        Historial{emp.rateHistory && emp.rateHistory.length > 1 ? ` (${emp.rateHistory.length})` : ''}
                       </span>
-                      <span className="text-[10px] text-amber-700 font-semibold underline shrink-0 ml-1">
-                        Ver / Aumentar ➔
-                      </span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => openRateHistoryModal(emp)}
+                        className="text-blue-600 hover:text-blue-800 font-semibold hover:underline inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap shrink-0 text-[10px]"
+                        title="Ver historial de salarios o registrar un nuevo aumento con fecha de vigencia"
+                      >
+                        <span>Ver / Aumentar</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </button>
+                    </div>
 
                     {emp.monthlyBaseSalary && emp.monthlyBaseSalary > 0 && (
-                      <div className="flex items-center justify-between text-slate-600">
-                        <span className="flex items-center gap-1.5 text-slate-500">
-                          <Layers className="w-3.5 h-3.5 text-purple-600" />
-                          <span>Sueldo base ref.:</span>
-                        </span>
-                        <span className="font-bold text-slate-800">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-slate-500 shrink-0">Sueldo base</span>
+                        <span className="font-semibold text-slate-800 tabular-nums whitespace-nowrap">
                           {formatCurrencyWithSymbol(emp.monthlyBaseSalary, currency.symbol, currency.code)}
                         </span>
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between text-slate-600">
-                      <span className="flex items-center gap-1.5 text-slate-500">
-                        <Clock className="w-3.5 h-3.5 text-indigo-600" />
-                        <span>Turno habitual:</span>
-                      </span>
-                      <span className="font-semibold text-slate-700 text-[11px]">
-                        {emp.defaultEntry1 || '07:00'}-{emp.defaultExit1 || '11:30'} · {emp.defaultEntry2 || '12:30'}-{emp.defaultExit2 || '17:30'}
-                      </span>
-                    </div>
-
-                    {emp.phone && (
-                      <div className="flex items-center justify-between text-slate-600">
-                        <span className="flex items-center gap-1.5 text-slate-500">
-                          <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Teléfono:</span>
-                        </span>
-                        <span className="font-semibold text-slate-700">
-                          {emp.phone}
+                    {emp.normalHoursPerDay && emp.normalHoursPerDay > 0 && emp.overtimeBonusRate && emp.overtimeBonusRate > 0 && (
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-slate-500 shrink-0">Extra (&gt;{emp.normalHoursPerDay}h)</span>
+                        <span className="font-bold text-emerald-700 tabular-nums whitespace-nowrap">
+                          +{formatCurrencyWithSymbol(emp.overtimeBonusRate, currency.symbol, currency.code)}/h
                         </span>
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between text-slate-600">
-                      <span className="flex items-center gap-1.5 text-slate-500">
-                        <Umbrella className="w-3.5 h-3.5 text-teal-600" />
-                        <span>Vacaciones anuales:</span>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-slate-500 shrink-0">Turno</span>
+                      <span className="font-medium text-slate-700 tabular-nums text-[10px] text-right">
+                        {emp.defaultEntry1 || '07:00'}-{emp.defaultExit1 || '11:30'} · {emp.defaultEntry2 || '12:30'}-{emp.defaultExit2 || '17:30'}
                       </span>
-                      <span className="font-bold text-teal-800">
+                    </div>
+
+                    {emp.startDate && (
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-slate-500 shrink-0">Inicio</span>
+                        <span className="font-medium text-slate-800 tabular-nums whitespace-nowrap">
+                          {formatDateDisplay(emp.startDate)}
+                        </span>
+                      </div>
+                    )}
+
+                    {tenure && (
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-slate-500 shrink-0">Antigüedad</span>
+                        <span className="font-medium text-slate-700 text-[10px] text-right">
+                          {tenure}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-slate-500 shrink-0">Vacaciones</span>
+                      <span className="font-medium text-slate-800 tabular-nums whitespace-nowrap">
                         {emp.annualVacationDays ?? 12} días/año
                       </span>
                     </div>
 
-                    {/* Clave de Licencia & Acceso Celular */}
-                    <div className="p-2.5 bg-blue-50/70 border border-blue-200/80 rounded-xl flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-1.5 truncate">
-                        <Smartphone className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                        <div>
-                          <span className="text-[10px] text-slate-500 block leading-none font-semibold">Licencia App Celular:</span>
-                          <span className="font-mono font-black text-blue-900 text-xs">
-                            {emp.licenseKey || 'Sin clave'}
-                          </span>
-                        </div>
+                    {emp.phone && (
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-slate-500 shrink-0">Teléfono</span>
+                        <span className="font-medium text-slate-800 tabular-nums whitespace-nowrap">
+                          {emp.phone}
+                        </span>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                    )}
+                  </div>
+
+                  {/* Accesos móviles y kiosco adaptados a 5 columnas */}
+                  <div className="mt-2.5 pt-2.5 border-t border-slate-200 space-y-2 text-[11px]">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] text-slate-500 shrink-0">App Celular</span>
+                        <span className="font-mono font-bold text-[10px] text-slate-900 truncate">
+                          {emp.licenseKey || 'Sin clave'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 mt-1">
                         <button
                           type="button"
                           onClick={() => setSelectedLicenseEmp(emp)}
-                          className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
+                          className="py-1 px-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-[10px] font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                           title="Ver Clave de Licencia, QR y enlace para el celular del empleado"
                         >
-                          <KeyRound className="w-3 h-3" />
+                          <KeyRound className="w-3 h-3 shrink-0" />
                           <span>Clave / QR</span>
                         </button>
 
                         <button
                           type="button"
-                          onClick={() => onOpenMobilePortal(emp.licenseKey || '')}
-                          className="px-2 py-1 bg-slate-800 hover:bg-slate-900 text-slate-200 rounded-lg text-xs font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
+                          onClick={() => onOpenMobilePortal?.(emp.licenseKey || '')}
+                          className="py-1 px-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-[10px] font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                           title="Probar directamente el marcador móvil de este empleado en esta PC"
                         >
-                          <Smartphone className="w-3 h-3 text-emerald-400" />
+                          <Smartphone className="w-3 h-3 text-slate-600 shrink-0" />
                           <span>Probar</span>
                         </button>
                       </div>
                     </div>
 
-                    {/* Registro Facial para Kiosco Fijo */}
-                    <div className="p-2.5 bg-emerald-50/70 border border-emerald-200/80 rounded-xl flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 min-w-0">
-                        {emp.facePhoto ? (
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        {emp.facePhoto && (
                           <img
                             src={emp.facePhoto}
                             alt={emp.name}
-                            className="w-8 h-8 rounded-lg object-cover border border-emerald-300 shrink-0"
+                            referrerPolicy="no-referrer"
+                            className="w-6 h-6 rounded-md object-cover border border-slate-200 shrink-0"
                           />
-                        ) : (
-                          <ScanFace className="w-4 h-4 text-emerald-700 shrink-0" />
                         )}
                         <div className="min-w-0">
-                          <span className="text-[10px] text-slate-500 block leading-none font-semibold">
-                            Kiosco Facial:
-                          </span>
-                          <span className="font-bold text-emerald-900 text-xs truncate block">
-                            {emp.faceDescriptors && emp.faceDescriptors.length > 0
-                              ? `Rostro listo (${emp.faceDescriptors.length})`
-                              : 'Sin rostro registrado'}
+                          <span className="text-[10px] text-slate-500 block leading-tight">Kiosco Facial</span>
+                          <span className={`text-[10px] font-semibold truncate block ${hasFace ? 'text-emerald-700' : 'text-slate-600'}`}>
+                            {hasFace ? `Listo (${emp.faceDescriptors!.length})` : 'Sin rostro'}
                           </span>
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => setEnrollingFaceEmp(emp)}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer shrink-0 ${
-                          emp.faceDescriptors && emp.faceDescriptors.length > 0
-                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                        className={`px-2 py-1 rounded-md text-[10px] font-semibold transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
+                          hasFace
+                            ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
                             : 'bg-slate-900 hover:bg-slate-800 text-white'
                         }`}
                       >
-                        <ScanFace className="w-3.5 h-3.5" />
-                        <span>
-                          {emp.faceDescriptors && emp.faceDescriptors.length > 0
-                            ? 'Actualizar'
-                            : 'Registrar Rostro'}
-                        </span>
+                        <ScanFace className="w-3 h-3 shrink-0" />
+                        <span>{hasFace ? 'Actualizar' : 'Registrar'}</span>
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* Actions */}
-                <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
+                {/* Pie de tarjeta */}
+                <div className="mt-3 pt-2 border-t border-slate-200 flex items-center justify-between">
                   <button
                     onClick={() => toggleActive(emp)}
-                    className="text-xs font-semibold px-2.5 py-1 rounded-lg text-slate-600 hover:bg-amber-50 hover:text-amber-800 transition-colors cursor-pointer"
+                    className="text-[11px] font-semibold px-1.5 py-0.5 rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
                     title="Desactivar y mover a la pestaña de Ex Empleados"
                   >
                     Desactivar
                   </button>
 
-                  <div className="flex items-center space-x-1">
+                  <div className="flex items-center gap-1">
                     <button
                       onClick={() => openEditModal(emp)}
                       title="Editar empleado"
-                      className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                      className="p-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
                     >
-                      <Edit3 className="w-4 h-4" />
+                      <Edit3 className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => {
@@ -874,9 +821,9 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                         }
                       }}
                       title="Eliminar empleado"
-                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                      className="p-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
@@ -889,9 +836,9 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
       {/* Modal Agregar / Editar Empleado */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200 relative animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-300 relative animate-in fade-in zoom-in-95 duration-150">
             {/* Fixed Modal Header */}
-            <div className="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-white shrink-0">
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-300 flex items-center justify-between bg-white shrink-0">
               <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-blue-600" />
                 <span>{editingEmp ? 'Editar Empleado' : 'Nuevo Empleado'}</span>
@@ -908,18 +855,32 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
 
             <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className="flex flex-col flex-1 min-h-0">
               <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Nombre completo *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Ej. Carlos Gómez"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Código
+                  </label>
+                  <input
+                    type="text"
+                    value={empCode}
+                    onChange={(e) => setEmpCode(e.target.value)}
+                    placeholder="Ej. 1"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Nombre completo *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Ej. Carlos Gómez"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -952,13 +913,13 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
               </div>
 
               {/* Fecha de Vigencia de la Tarifa */}
-              <div className="p-3.5 bg-amber-50/70 rounded-xl border border-amber-200/80 space-y-2.5">
+              <div className="p-3.5 bg-blue-50/70 rounded-xl border border-blue-200/80 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
-                    <TrendingUp className="w-4 h-4 text-amber-600" />
+                  <span className="text-xs font-bold text-blue-950 flex items-center gap-1.5">
+                    <TrendingUp className="w-4 h-4 text-blue-600" />
                     <span>¿A partir de qué fecha rige este precio por hora?</span>
                   </span>
-                  <span className="text-[10px] text-amber-800 font-semibold bg-amber-100 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] text-blue-800 font-semibold bg-blue-100 px-2 py-0.5 rounded-full">
                     Historial de tarifas
                   </span>
                 </div>
@@ -971,7 +932,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                       type="date"
                       value={rateEffectiveDate}
                       onChange={(e) => setRateEffectiveDate(e.target.value)}
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-900 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -983,19 +944,16 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                       value={rateChangeReason}
                       onChange={(e) => setRateChangeReason(e.target.value)}
                       placeholder="Ej. Aumento de octubre, ajuste..."
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-900 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-900 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
                     />
                   </div>
                 </div>
-                <p className="text-[11px] text-amber-900 leading-snug">
-                  📌 Los días y meses anteriores a esta fecha conservarán su tarifa anterior intacta (por ejemplo, ₲ 15.000 en septiembre y ₲ 18.000 desde octubre).
-                </p>
                 {formRateHistory.length > 1 && (
-                  <div className="pt-2 border-t border-amber-200/60 text-[11px] text-slate-600">
+                  <div className="pt-2 border-t border-blue-200/60 text-[11px] text-slate-600">
                     <span className="font-bold text-slate-700 block mb-1">Tarifas ya registradas anteriormente:</span>
                     <div className="flex flex-wrap gap-1.5">
                       {formRateHistory.map((h, i) => (
-                        <span key={i} className="bg-white border border-amber-300 px-2 py-0.5 rounded-md font-medium text-slate-800">
+                        <span key={i} className="bg-white border border-blue-300 px-2 py-0.5 rounded-md font-medium text-slate-800">
                           {formatDateDisplay(h.effectiveDate)}: <strong>{formatCurrencyWithSymbol(h.rate, currency.symbol, currency.code)}</strong> {h.notes ? `(${h.notes})` : ''}
                         </span>
                       ))}
@@ -1005,7 +963,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
               </div>
 
               {/* Frecuencia de Pago Selector (Quincenal vs Mensual) */}
-              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-300">
                 <label className="block text-xs font-bold text-slate-800 mb-2">
                   🗓️ Modalidad de Pago habitual:
                 </label>
@@ -1015,12 +973,12 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                     onClick={() => setPaymentFrequency('quincenal')}
                     className={`py-2 px-3 rounded-xl text-xs font-bold border flex flex-col items-center gap-1 transition-all cursor-pointer ${
                       paymentFrequency === 'quincenal'
-                        ? 'bg-purple-600 border-purple-600 text-white shadow-xs'
+                        ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
                         : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
                     <span>Quincenal (15 días)</span>
-                    <span className={`text-[10px] font-normal ${paymentFrequency === 'quincenal' ? 'text-purple-100' : 'text-slate-500'}`}>
+                    <span className={`text-[10px] font-normal ${paymentFrequency === 'quincenal' ? 'text-blue-100' : 'text-slate-500'}`}>
                       Se cobra cada 15 días
                     </span>
                   </button>
@@ -1043,6 +1001,56 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                 <p className="text-[11px] text-slate-500 mt-2">
                   En la pestaña de liquidación podrás cambiar y liquidar tanto quincenas de 15 días como meses completos de 30 días para cualquier empleado.
                 </p>
+              </div>
+
+              {/* Bono Automático de Horas Extra por Empleado */}
+              <div className="bg-emerald-50/70 p-3.5 rounded-xl border border-emerald-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 text-emerald-600" />
+                    <span>Bono por Horas Extra (Opcional)</span>
+                  </span>
+                  <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                    Cálculo automático diario
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Horas normales por día
+                    </label>
+                    <input
+                      type="number"
+                      step="0.25"
+                      min="0"
+                      max="24"
+                      value={normalHoursPerDay ?? ''}
+                      onChange={(e) => {
+                        const v = parseFloat(e.target.value);
+                        setNormalHoursPerDay(isNaN(v) || v <= 0 ? undefined : v);
+                      }}
+                      placeholder="Ej. 8 o 9 horas"
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-bold text-slate-900 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Bono por cada hora extra ({currency.symbol})
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      value={overtimeBonusRate ?? ''}
+                      onChange={(e) => {
+                        const v = parseFloat(e.target.value);
+                        setOvertimeBonusRate(isNaN(v) || v <= 0 ? undefined : v);
+                      }}
+                      placeholder="Ej. 5000 o 10000"
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-bold text-emerald-800 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none tabular-nums"
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Optional Fixed Monthly Base Salary */}
@@ -1068,7 +1076,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
               </div>
 
               {/* Default shift times */}
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-300">
                 <span className="block text-xs font-bold text-slate-800 mb-2">
                   ⏰ Turno Estándar Habitual (2 Entradas y 2 Salidas)
                 </span>
@@ -1141,7 +1149,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
               </div>
 
               {/* Fechas de Comienzo y Salida */}
-              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-300 space-y-3">
                 <span className="block text-xs font-bold text-slate-800 flex items-center gap-1.5">
                   <CalendarDays className="w-4 h-4 text-emerald-600" />
                   <span>Fechas de Empleo en la Empresa:</span>
@@ -1200,7 +1208,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   Color de etiqueta ({COLORS.length} colores disponibles)
                 </label>
-                <div className="flex flex-wrap gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                <div className="flex flex-wrap gap-2 p-2.5 bg-slate-50 border border-slate-300 rounded-xl">
                   {COLORS.map((c) => (
                     <button
                       key={c}
@@ -1249,7 +1257,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
               </div>
 
               {/* Sticky Modal Footer */}
-              <div className="px-5 sm:px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end space-x-2 shrink-0">
+              <div className="px-5 sm:px-6 py-3.5 border-t border-slate-300 bg-slate-50 flex justify-end space-x-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
@@ -1272,10 +1280,10 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
       {/* Modal Desactivar Empleado y Mover a Ex Empleados */}
       {deactivatingEmp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[92vh] overflow-y-auto p-6 border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[92vh] overflow-y-auto p-6 border border-slate-300 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-300">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-slate-200 text-slate-800 flex items-center justify-center">
                   <UserX className="w-4 h-4" />
                 </div>
                 <h3 className="font-bold text-slate-900 text-base">
@@ -1323,7 +1331,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                 />
               </div>
 
-              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+              <div className="pt-3 flex justify-end gap-2 border-t border-slate-300">
                 <button
                   type="button"
                   onClick={() => setDeactivatingEmp(null)}
@@ -1334,7 +1342,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                 <button
                   type="button"
                   onClick={handleConfirmDeactivate}
-                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
                 >
                   Confirmar y Mover a Ex Empleados
                 </button>
@@ -1347,9 +1355,9 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
       {/* Modal Historial de Tarifas y Aumentos Salariales */}
       {selectedRateEmp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[92vh] flex flex-col border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[92vh] flex flex-col border border-slate-300 animate-in fade-in zoom-in-95 duration-150">
             {/* Header */}
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div className="p-5 border-b border-slate-300 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div
                   className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-white text-base shadow-sm"
@@ -1404,7 +1412,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                   </span>
                 </div>
 
-                <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden bg-slate-50/40">
+                <div className="border border-slate-300 rounded-xl divide-y divide-slate-300 overflow-hidden bg-slate-50/40">
                   {(() => {
                     const history = selectedRateEmp.rateHistory && selectedRateEmp.rateHistory.length > 0
                       ? [...selectedRateEmp.rateHistory].sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate))
@@ -1437,7 +1445,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                               isActiveToday 
                                 ? 'bg-blue-600 text-white' 
                                 : isFuture 
-                                  ? 'bg-amber-100 text-amber-700' 
+                                  ? 'bg-slate-200 text-slate-700' 
                                   : 'bg-slate-200 text-slate-600'
                             }`}>
                               {idx + 1}
@@ -1453,7 +1461,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                                   </span>
                                 )}
                                 {isFuture && (
-                                  <span className="px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-full">
+                                  <span className="px-2 py-0.5 bg-slate-200 text-slate-800 text-[10px] font-bold rounded-full">
                                     Programado a futuro
                                   </span>
                                 )}
@@ -1482,7 +1490,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                                   }
                                 }}
                                 title="Eliminar registro de tarifa"
-                                className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                                className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -1496,7 +1504,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
               </div>
 
               {/* Formulario para registrar nuevo aumento */}
-              <form onSubmit={handleAddRateToHistory} className="border border-blue-200 rounded-xl p-4 bg-gradient-to-br from-blue-50/40 to-slate-50/60 space-y-3.5">
+              <form onSubmit={handleAddRateToHistory} className="border border-blue-200 rounded-xl p-4 bg-slate-50 space-y-3.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 font-bold text-xs text-blue-900">
                     <ArrowUpRight className="w-4 h-4 text-blue-600" />
@@ -1573,7 +1581,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex justify-end rounded-b-2xl">
+            <div className="p-4 border-t border-slate-300 bg-slate-50/50 flex justify-end rounded-b-2xl">
               <button
                 type="button"
                 onClick={() => setSelectedRateEmp(null)}
@@ -1637,10 +1645,10 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
       {/* MODAL DE GESTIÓN DE VACACIONES */}
       {showVacationsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-slate-300 animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-5 border-b border-slate-300 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
                   <Umbrella className="w-5 h-5" />
                 </div>
                 <div>
@@ -1663,9 +1671,9 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
 
             <div className="p-5 overflow-y-auto space-y-5 flex-1 text-xs">
               {/* Formulario para asignar vacaciones manualmente */}
-              <form onSubmit={handleAddManualVacation} className="bg-teal-50/70 border border-teal-200 rounded-xl p-4 space-y-3">
-                <p className="font-bold text-teal-950 flex items-center gap-1.5">
-                  <Plus className="w-4 h-4 text-teal-600" />
+              <form onSubmit={handleAddManualVacation} className="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-3">
+                <p className="font-bold text-blue-950 flex items-center gap-1.5">
+                  <Plus className="w-4 h-4 text-blue-600" />
                   <span>Registrar Vacaciones Directamente</span>
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1713,7 +1721,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                   />
                   <button
                     type="submit"
-                    className="px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-lg cursor-pointer shrink-0"
+                    className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg cursor-pointer shrink-0"
                   >
                     Guardar Vacaciones
                   </button>
@@ -1723,20 +1731,20 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
               {/* Listado de solicitudes y registros */}
               <div className="space-y-2.5">
                 <h4 className="font-bold uppercase tracking-wider text-slate-600 text-[11px]">
-                  Historial y Solicitudes ({vacations.length})
+                  Historial y Solicitudes ({activeVacations.length})
                 </h4>
-                {vacations.length === 0 ? (
-                  <div className="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-500">
+                {activeVacations.length === 0 ? (
+                  <div className="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-slate-500">
                     No hay solicitudes ni vacaciones registradas todavía.
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {vacations.map(vac => {
-                      const emp = employees.find(e => e.id === vac.employeeId);
+                    {activeVacations.map(vac => {
+                      const emp = activeEmployees.find(e => e.id === vac.employeeId);
                       return (
                         <div
                           key={vac.id}
-                          className="p-3 bg-white border border-slate-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs"
+                          className="p-3 bg-white border border-slate-300 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs"
                         >
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
@@ -1745,12 +1753,12 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                                 vac.status === 'aprobada'
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : vac.status === 'rechazada'
-                                  ? 'bg-rose-100 text-rose-800'
-                                  : 'bg-amber-100 text-amber-800'
+                                  ? 'bg-slate-200 text-slate-700'
+                                  : 'bg-blue-100 text-blue-800'
                               }`}>
                                 {vac.status}
                               </span>
-                              <span className="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">
+                              <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">
                                 {vac.daysCount} {vac.daysCount === 1 ? 'día' : 'días'}
                               </span>
                             </div>
@@ -1774,7 +1782,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleChangeVacationStatus(vac.id, 'rechazada')}
-                                className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg font-bold text-[11px] cursor-pointer"
+                                className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg font-bold text-[11px] cursor-pointer"
                               >
                                 Rechazar
                               </button>
@@ -1782,7 +1790,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                             <button
                               type="button"
                               onClick={() => handleDeleteVacation(vac.id)}
-                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
                               title="Eliminar registro"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1796,7 +1804,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
               </div>
             </div>
 
-            <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex justify-end rounded-b-2xl">
+            <div className="p-4 border-t border-slate-300 bg-slate-50/50 flex justify-end rounded-b-2xl">
               <button
                 type="button"
                 onClick={() => setShowVacationsModal(false)}

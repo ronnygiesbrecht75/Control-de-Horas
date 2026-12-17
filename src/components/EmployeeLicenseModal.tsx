@@ -168,7 +168,7 @@ export const EmployeeLicenseModal: React.FC<EmployeeLicenseModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-2xl border border-slate-300 w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="bg-slate-900 px-5 py-4 flex items-center justify-between text-white border-b border-slate-800 shrink-0">
           <div className="flex items-center gap-2.5">
@@ -199,14 +199,14 @@ export const EmployeeLicenseModal: React.FC<EmployeeLicenseModalProps> = ({
           )}
 
           {/* Key Display Card */}
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div className="bg-slate-50 border border-slate-300 rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                 Clave de Licencia del Empleado:
               </span>
               <div className="flex items-center gap-1.5">
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                  isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-800'
                 }`}>
                   {isActive ? 'Activa' : 'Suspendida'}
                 </span>
@@ -216,7 +216,7 @@ export const EmployeeLicenseModal: React.FC<EmployeeLicenseModalProps> = ({
                   className="text-xs text-slate-500 hover:text-slate-800 p-1 cursor-pointer"
                   title={isActive ? 'Suspender licencia' : 'Habilitar licencia'}
                 >
-                  {isActive ? <Unlock className="w-3.5 h-3.5 text-emerald-600" /> : <Lock className="w-3.5 h-3.5 text-rose-600" />}
+                  {isActive ? <Unlock className="w-3.5 h-3.5 text-emerald-600" /> : <Lock className="w-3.5 h-3.5 text-slate-600" />}
                 </button>
               </div>
             </div>
@@ -237,7 +237,7 @@ export const EmployeeLicenseModal: React.FC<EmployeeLicenseModalProps> = ({
             </div>
 
             {/* Device Status */}
-            <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-200/80">
+            <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-300">
               <div className="flex items-center gap-1.5 text-slate-600">
                 <Smartphone className="w-3.5 h-3.5 text-slate-400" />
                 <span>
@@ -252,7 +252,7 @@ export const EmployeeLicenseModal: React.FC<EmployeeLicenseModalProps> = ({
                 <button
                   type="button"
                   onClick={handleUnlinkDevice}
-                  className="text-[11px] text-rose-600 hover:text-rose-800 font-bold hover:underline cursor-pointer"
+                  className="text-[11px] text-slate-700 hover:text-slate-950 font-bold hover:underline cursor-pointer"
                 >
                   Desvincular
                 </button>
@@ -262,12 +262,12 @@ export const EmployeeLicenseModal: React.FC<EmployeeLicenseModalProps> = ({
 
           {/* Live URL Reachability Warning */}
           {urlStatus === 'error' && (
-            <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-2xl text-xs text-amber-950 space-y-1.5">
-              <div className="flex items-center gap-2 font-bold text-amber-900">
-                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+            <div className="p-3.5 bg-slate-100 border border-slate-300 rounded-2xl text-xs text-slate-900 space-y-1.5">
+              <div className="flex items-center gap-2 font-bold text-slate-900">
+                <AlertCircle className="w-4 h-4 text-blue-600 shrink-0" />
                 <span>La dirección web pública del QR todavía no responde (Error 404)</span>
               </div>
-              <p className="text-[11px] text-amber-900 leading-relaxed">
+              <p className="text-[11px] text-slate-700 leading-relaxed">
                 La URL actual (<span className="font-mono font-bold break-all">{safeBase}</span>) aún no está publicada en línea. Para que funcione en los celulares sin dar error 404, publica la aplicación (botón <strong>Deploy / Compartir</strong> en AI Studio) y pega abajo el enlace público resultante.
               </p>
             </div>
@@ -291,7 +291,7 @@ export const EmployeeLicenseModal: React.FC<EmployeeLicenseModalProps> = ({
                 <img
                   src={qrDataUrl}
                   alt="QR Code"
-                  className="w-40 h-40 mx-auto rounded-xl border border-slate-200 shadow-sm bg-white p-1.5"
+                  className="w-40 h-40 mx-auto rounded-xl border border-slate-300 shadow-sm bg-white p-1.5"
                 />
               ) : (
                 <div className="w-40 h-40 mx-auto bg-slate-200 rounded-xl animate-pulse" />
@@ -350,7 +350,7 @@ export const EmployeeLicenseModal: React.FC<EmployeeLicenseModalProps> = ({
                   {showUrlConfig ? 'Ocultar dirección web' : '⚙️ Configurar dirección web de la app móvil'}
                 </button>
                 {showUrlConfig && (
-                  <div className="mt-1.5 p-2.5 bg-white border border-slate-200 rounded-xl space-y-2 text-left">
+                  <div className="mt-1.5 p-2.5 bg-white border border-slate-300 rounded-xl space-y-2 text-left">
                     <label className="text-[10px] font-bold text-slate-600 uppercase block">
                       URL Web Pública para Teléfonos Móviles:
                     </label>

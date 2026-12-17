@@ -557,6 +557,59 @@ export function calculateEmployeePeriodEarnings(
   };
 }
 
+export interface OvertimeBonusSummary {
+  normalHoursPerDay: number;
+  overtimeBonusRate: number;
+  extraHours: number;
+  overtimeDaysCount: number;
+  bonusAmount: number;
+}
+
+/**
+ * Calculate automatic overtime bonus for an employee across daily items.
+ * For each day where worked hours > employee.normalHoursPerDay,
+ * extraHours += (dayHours - normalHoursPerDay),
+ * and bonusAmount = extraHours * overtimeBonusRate.
+ */
+export function calculateEmployeeOvertimeBonus(
+  emp?: Employee,
+  dailyItems?: { dateStr: string; hours: number }[]
+): OvertimeBonusSummary {
+  const normalHoursPerDay = Number(emp?.normalHoursPerDay) || 0;
+  const overtimeBonusRate = Number(emp?.overtimeBonusRate) || 0;
+
+  if (!emp || normalHoursPerDay <= 0 || overtimeBonusRate <= 0 || !dailyItems || dailyItems.length === 0) {
+    return {
+      normalHoursPerDay,
+      overtimeBonusRate,
+      extraHours: 0,
+      overtimeDaysCount: 0,
+      bonusAmount: 0
+    };
+  }
+
+  let extraHours = 0;
+  let overtimeDaysCount = 0;
+
+  dailyItems.forEach((item) => {
+    if (item.hours > normalHoursPerDay) {
+      extraHours += item.hours - normalHoursPerDay;
+      overtimeDaysCount += 1;
+    }
+  });
+
+  const roundedExtraHours = Number(extraHours.toFixed(2));
+  const bonusAmount = Number((roundedExtraHours * overtimeBonusRate).toFixed(2));
+
+  return {
+    normalHoursPerDay,
+    overtimeBonusRate,
+    extraHours: roundedExtraHours,
+    overtimeDaysCount,
+    bonusAmount
+  };
+}
+
 /**
  * Generate a WhatsApp click-to-chat URL with pre-filled text
  */

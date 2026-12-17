@@ -71,7 +71,7 @@ export const PunchLocationModal: React.FC<PunchLocationModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden relative">
+      <div className="bg-white rounded-3xl shadow-2xl border border-slate-300 w-full max-w-lg overflow-hidden relative">
         {/* Header */}
         <div className="bg-slate-900 px-4 py-3.5 flex items-center justify-between text-white">
           <div className="flex items-center gap-2.5">
@@ -96,7 +96,7 @@ export const PunchLocationModal: React.FC<PunchLocationModalProps> = ({
 
         <div className="p-4 space-y-3.5">
           {/* Interactive Google Map */}
-          <div className="w-full h-[290px] rounded-2xl overflow-hidden border border-slate-200 shadow-inner">
+          <div className="w-full h-[290px] rounded-2xl overflow-hidden border border-slate-300 shadow-inner">
             <GoogleMapsWrapper fallbackLatLng={{ lat: location.lat, lng: location.lng }}>
               <GoogleMap
                 mapId="DEMO_MAP_ID"
@@ -117,7 +117,7 @@ export const PunchLocationModal: React.FC<PunchLocationModalProps> = ({
           </div>
 
           {/* Info Card */}
-          <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2 text-xs">
+          <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-300 space-y-2 text-xs">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1 flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
@@ -137,7 +137,7 @@ export const PunchLocationModal: React.FC<PunchLocationModalProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/80 text-[11px]">
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-300 text-[11px]">
               <div className="flex items-center gap-1.5 text-slate-600">
                 <Clock className="w-3.5 h-3.5 text-slate-400" />
                 <span>

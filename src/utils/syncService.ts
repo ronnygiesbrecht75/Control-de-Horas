@@ -1,4 +1,4 @@
-import { Employee, DailyTimeRecord, MonthlySettlementAdjustment, VacationEntry, CurrencyConfig } from '../types';
+import { Employee, DailyTimeRecord, MonthlySettlementAdjustment, VacationEntry, CurrencyConfig, PaymentReceipt } from '../types';
 
 export const CLOUD_SERVER_URL = 'https://ais-pre-bzq2vla6xllilcoamfkh66-352215019352.us-east5.run.app';
 
@@ -320,13 +320,37 @@ export async function syncPunchToCloud(record: DailyTimeRecord): Promise<boolean
 }
 
 /**
- * Fetch synchronized state (employees, records, adjustments, vacations, currency) from cloud
+ * Send latest payment receipts list to cloud server
+ */
+export async function syncPaymentReceiptsToCloud(paymentReceipts: PaymentReceipt[]): Promise<boolean> {
+  if (!Array.isArray(paymentReceipts)) return false;
+
+  const baseUrls = getApiBaseUrls();
+  for (const base of baseUrls) {
+    const url = `${base}/api/sync/receipts`;
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentReceipts })
+      });
+      if (response.ok) return true;
+    } catch (e) {
+      console.debug(`Failed syncPaymentReceiptsToCloud on ${url}:`, e);
+    }
+  }
+  return false;
+}
+
+/**
+ * Fetch synchronized state (employees, records, adjustments, vacations, paymentReceipts, currency) from cloud
  */
 export async function fetchCloudState(): Promise<{
   employees: Employee[];
   records: DailyTimeRecord[];
   adjustments: MonthlySettlementAdjustment[];
   vacations: VacationEntry[];
+  paymentReceipts?: PaymentReceipt[];
   currency?: CurrencyConfig;
 } | null> {
   const baseUrls = getApiBaseUrls();
@@ -348,6 +372,7 @@ export async function fetchCloudState(): Promise<{
             records: Array.isArray(data.records) ? data.records : [],
             adjustments: Array.isArray(data.adjustments) ? data.adjustments : [],
             vacations: Array.isArray(data.vacations) ? data.vacations : [],
+            paymentReceipts: Array.isArray(data.paymentReceipts) ? data.paymentReceipts : [],
             currency: data.currency
           };
         }

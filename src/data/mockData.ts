@@ -1,4 +1,4 @@
-import { Employee, DailyTimeRecord, MonthlySettlementAdjustment, VacationEntry } from '../types';
+import { Employee, DailyTimeRecord, MonthlySettlementAdjustment, VacationEntry, PaymentReceipt } from '../types';
 import { getTodayDateStr, getCurrentMonthStr, calculateDailyTotalHours, getAllDaysInMonth } from '../utils/timeUtils';
 
 export const DEFAULT_EMPLOYEES: Employee[] = [];
@@ -14,6 +14,7 @@ const STORAGE_KEYS = {
   RECORDS: 'control_horas_records_clean_v1',
   ADJUSTMENTS: 'control_horas_adjustments_clean_v1',
   VACATIONS: 'control_horas_vacations_clean_v1',
+  PAYMENT_RECEIPTS: 'control_horas_payment_receipts_clean_v1',
   CURRENCY: 'control_horas_currency_clean_v1',
   INITIALIZED: 'control_horas_clean_initialized_v1'
 };
@@ -143,11 +144,30 @@ export function saveVacationsToStorage(vacations: VacationEntry[]) {
   }
 }
 
+export function loadPaymentReceiptsFromStorage(): PaymentReceipt[] {
+  try {
+    const data = localStorage.getItem(STORAGE_KEYS.PAYMENT_RECEIPTS);
+    if (data) return JSON.parse(data);
+  } catch (err) {
+    console.error('Error loading payment receipts:', err);
+  }
+  return [];
+}
+
+export function savePaymentReceiptsToStorage(receipts: PaymentReceipt[]) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.PAYMENT_RECEIPTS, JSON.stringify(receipts));
+  } catch (err) {
+    console.error('Error saving payment receipts:', err);
+  }
+}
+
 export function resetAllStorageToDefaults() {
   localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify([]));
   localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify([]));
   localStorage.setItem(STORAGE_KEYS.ADJUSTMENTS, JSON.stringify([]));
   localStorage.setItem(STORAGE_KEYS.VACATIONS, JSON.stringify([]));
+  localStorage.setItem(STORAGE_KEYS.PAYMENT_RECEIPTS, JSON.stringify([]));
   localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
 }
 
@@ -165,7 +185,7 @@ export function loadSampleDemoData(): { employees: Employee[], records: DailyTim
       defaultExit2: '18:00',
       phone: '+595 981 123 456',
       active: true,
-      color: 'bg-orange-600',
+      color: 'bg-blue-600',
       startDate: '2024-03-01',
       rateHistory: [
         { effectiveDate: '2024-03-01', rate: 15000, notes: 'Tarifa inicial' },
@@ -184,7 +204,7 @@ export function loadSampleDemoData(): { employees: Employee[], records: DailyTim
       defaultExit2: '17:30',
       phone: '+595 982 234 567',
       active: true,
-      color: 'bg-amber-600',
+      color: 'bg-emerald-600',
       startDate: '2024-06-15',
       rateHistory: [
         { effectiveDate: '2024-06-15', rate: 20000, notes: 'Ingreso inicial' },

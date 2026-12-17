@@ -9,6 +9,7 @@ import {
   DailyTimeRecord, 
   MonthlySettlementAdjustment, 
   VacationEntry,
+  PaymentReceipt,
   ActiveTab, 
   CurrencyConfig 
 } from './types';
@@ -21,6 +22,8 @@ import {
   saveAdjustmentsToStorage, 
   loadVacationsFromStorage,
   saveVacationsToStorage,
+  loadPaymentReceiptsFromStorage,
+  savePaymentReceiptsToStorage,
   loadCurrencyFromStorage,
   saveCurrencyToStorage,
   resetAllStorageToDefaults, 
@@ -37,12 +40,14 @@ import { Header } from './components/Header';
 import { DailyEntryView } from './components/DailyEntryView';
 import { MonthlyGridView } from './components/MonthlyGridView';
 import { MonthlySettlementView } from './components/MonthlySettlementView';
+import { PaymentReceiptsView } from './components/PaymentReceiptsView';
 import { EmployeeManagementView } from './components/EmployeeManagementView';
 import { ExEmployeesView } from './components/ExEmployeesView';
 import { LocationMapView } from './components/LocationMapView';
 import { SidebarNav } from './components/SidebarNav';
 import { LoginScreen } from './components/LoginScreen';
 import { AutoUpdater } from './components/AutoUpdater';
+import { BackupNag } from './components/BackupNag';
 import { EmployeeMobilePortal } from './components/EmployeeMobilePortal';
 import { FaceKioskApp } from './components/FaceKioskApp';
 import { 
@@ -50,9 +55,23 @@ import {
   syncRecordsToCloud, 
   syncAdjustmentsToCloud,
   syncVacationsToCloud,
+  syncPaymentReceiptsToCloud,
   syncCurrencyToCloud,
   fetchCloudState 
 } from './utils/syncService';
+import {
+  BackupSettings,
+  DailyBackupResult,
+  loadBackupSettings,
+  subscribeBackupSettings,
+  markUserChange,
+  snoozeBackupNag,
+  recordCloudSyncResult,
+  getBackupNagDays,
+  runDailyBackup,
+  exportManualBackup,
+  importJson
+} from './utils/backupService';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<string | null>(() => {
@@ -68,8 +87,59 @@ export default function App() {
   const [records, setRecords] = useState<DailyTimeRecord[]>(() => loadRecordsFromStorage());
   const [adjustments, setAdjustments] = useState<MonthlySettlementAdjustment[]>(() => loadAdjustmentsFromStorage());
   const [vacations, setVacations] = useState<VacationEntry[]>(() => loadVacationsFromStorage());
+  const [paymentReceipts, setPaymentReceipts] = useState<PaymentReceipt[]>(() => loadPaymentReceiptsFromStorage());
   const [currency, setCurrency] = useState<CurrencyConfig>(() => loadCurrencyFromStorage());
   const deletedEmployeeIdsRef = useRef<Set<string>>(new Set());
+  const deletedReceiptIdsRef = useRef<Set<string>>(new Set());
+
+  const [backupSettings, setBackupSettings] = useState<BackupSettings>(() => loadBackupSettings());
+  const [nagTickNow, setNagTickNow] = useState<number>(() => Date.now());
+  const dailyBackupTimerRef = useRef<number | null>(null);
+  const latestBusinessDataRef = useRef({
+    employees,
+    records,
+    adjustments,
+    vacations,
+    paymentReceipts,
+    currency
+  });
+  latestBusinessDataRef.current = {
+    employees,
+    records,
+    adjustments,
+    vacations,
+    paymentReceipts,
+    currency
+  };
+
+  useEffect(() => {
+    const unsub = subscribeBackupSettings(setBackupSettings);
+    const tickInterval = window.setInterval(() => setNagTickNow(Date.now()), 60000);
+    return () => {
+      unsub();
+      window.clearInterval(tickInterval);
+      if (dailyBackupTimerRef.current) {
+        window.clearTimeout(dailyBackupTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Mark a real user edit (NOT called by incoming cloud updates / saveQuiet) and schedule daily backup
+  const recordUserEdit = () => {
+    const nextSettings = markUserChange();
+    if (nextSettings.autoBackup) {
+      if (dailyBackupTimerRef.current) {
+        window.clearTimeout(dailyBackupTimerRef.current);
+      }
+      dailyBackupTimerRef.current = window.setTimeout(() => {
+        runDailyBackup(latestBusinessDataRef.current).catch(err =>
+          console.debug('Auto daily backup error:', err)
+        );
+      }, 600);
+    }
+  };
+
+  const backupNagDays = getBackupNagDays(backupSettings, nagTickNow);
 
   // Listen to global Google Maps quota-exceeded event
   useEffect(() => {
@@ -83,11 +153,12 @@ export default function App() {
     setCurrentUser(null);
   };
 
-  // Set default selected employee when employees load or change
+  // Set default selected employee (active only) when employees load or change
   useEffect(() => {
-    if (!selectedEmployeeId && employees.length > 0) {
-      const firstActive = employees.find(e => e.active) || employees[0];
-      if (firstActive) setSelectedEmployeeId(firstActive.id);
+    const activeEmps = employees.filter(e => e.active);
+    const isCurrentActive = activeEmps.some(e => e.id === selectedEmployeeId);
+    if (!isCurrentActive) {
+      setSelectedEmployeeId(activeEmps[0]?.id || '');
     }
   }, [employees, selectedEmployeeId]);
 
@@ -95,34 +166,53 @@ export default function App() {
   useEffect(() => {
     saveEmployeesToStorage(employees);
     if (employees.length > 0) {
-      syncEmployeesToCloud(employees).catch(err => console.debug('Sync employees error:', err));
+      syncEmployeesToCloud(employees)
+        .then(ok => recordCloudSyncResult(ok))
+        .catch(() => recordCloudSyncResult(false));
     }
   }, [employees]);
 
   useEffect(() => {
     saveRecordsToStorage(records);
     if (records.length > 0) {
-      syncRecordsToCloud(records).catch(err => console.debug('Sync records error:', err));
+      syncRecordsToCloud(records)
+        .then(ok => recordCloudSyncResult(ok))
+        .catch(() => recordCloudSyncResult(false));
     }
   }, [records]);
 
   useEffect(() => {
     saveAdjustmentsToStorage(adjustments);
     if (adjustments.length > 0) {
-      syncAdjustmentsToCloud(adjustments).catch(err => console.debug('Sync adjustments error:', err));
+      syncAdjustmentsToCloud(adjustments)
+        .then(ok => recordCloudSyncResult(ok))
+        .catch(() => recordCloudSyncResult(false));
     }
   }, [adjustments]);
 
   useEffect(() => {
     saveVacationsToStorage(vacations);
     if (vacations.length > 0) {
-      syncVacationsToCloud(vacations).catch(err => console.debug('Sync vacations error:', err));
+      syncVacationsToCloud(vacations)
+        .then(ok => recordCloudSyncResult(ok))
+        .catch(() => recordCloudSyncResult(false));
     }
   }, [vacations]);
 
   useEffect(() => {
+    savePaymentReceiptsToStorage(paymentReceipts);
+    if (paymentReceipts.length > 0) {
+      syncPaymentReceiptsToCloud(paymentReceipts)
+        .then(ok => recordCloudSyncResult(ok))
+        .catch(() => recordCloudSyncResult(false));
+    }
+  }, [paymentReceipts]);
+
+  useEffect(() => {
     saveCurrencyToStorage(currency);
-    syncCurrencyToCloud(currency).catch(err => console.debug('Sync currency error:', err));
+    syncCurrencyToCloud(currency)
+      .then(ok => recordCloudSyncResult(ok))
+      .catch(() => recordCloudSyncResult(false));
   }, [currency]);
 
   // Pull latest updates from Cloud (employee device punches, adjustments, vacations, currency)
@@ -233,12 +323,35 @@ export default function App() {
             });
           }
 
+          // Merge payment receipts
+          if (cloudData.paymentReceipts && cloudData.paymentReceipts.length > 0) {
+            setPaymentReceipts(prev => {
+              const filteredCloud = cloudData.paymentReceipts!.filter(
+                cr => !deletedReceiptIdsRef.current.has(cr.id)
+              );
+              if (prev.length === 0) return filteredCloud;
+              const map = new Map<string, PaymentReceipt>(prev.map(r => [r.id, r]));
+              let hasChanges = false;
+              filteredCloud.forEach(cr => {
+                if (!map.has(cr.id)) {
+                  map.set(cr.id, cr);
+                  hasChanges = true;
+                }
+              });
+              return hasChanges ? Array.from(map.values()) : prev;
+            });
+          }
+
           if (cloudData.currency && cloudData.currency.symbol) {
             setCurrency(prev =>
               prev.code === cloudData.currency!.code && prev.symbol === cloudData.currency!.symbol
                 ? prev
                 : cloudData.currency!
             );
+          }
+
+          if (loadBackupSettings().cloudPendingCount === 0) {
+            recordCloudSyncResult(true);
           }
         }
       } catch (err) {
@@ -253,6 +366,7 @@ export default function App() {
 
   // Update a single DailyTimeRecord
   const handleUpdateRecord = (updatedRecord: DailyTimeRecord) => {
+    recordUserEdit();
     setRecords(prev => {
       const idx = prev.findIndex(r => r.id === updatedRecord.id || (r.employeeId === updatedRecord.employeeId && r.dateStr === updatedRecord.dateStr));
       if (idx >= 0) {
@@ -266,6 +380,7 @@ export default function App() {
 
   // Bulk fill standard workday hours for all active employees on the currently selected date
   const handleFillAllDefault = () => {
+    recordUserEdit();
     const activeEmps = employees.filter(e => e.active);
     const newRecords = [...records];
 
@@ -305,6 +420,7 @@ export default function App() {
 
   // Employee management handlers
   const handleAddEmployee = (newEmpData: Omit<Employee, 'id'>) => {
+    recordUserEdit();
     const newId = `emp-${Date.now()}`;
     const newEmp: Employee = {
       ...newEmpData,
@@ -317,14 +433,18 @@ export default function App() {
   };
 
   const handleUpdateEmployee = (updatedEmp: Employee) => {
+    recordUserEdit();
     setEmployees(prev => prev.map(e => e.id === updatedEmp.id ? updatedEmp : e));
   };
 
   const handleDeleteEmployee = (id: string) => {
+    recordUserEdit();
     deletedEmployeeIdsRef.current.add(id);
     setEmployees(prev => {
       const next = prev.filter(e => e.id !== id);
-      syncEmployeesToCloud(next).catch(err => console.debug('Sync delete employee error:', err));
+      syncEmployeesToCloud(next)
+        .then(ok => recordCloudSyncResult(ok))
+        .catch(() => recordCloudSyncResult(false));
       return next;
     });
     if (selectedEmployeeId === id) {
@@ -334,6 +454,7 @@ export default function App() {
   };
 
   const handleUpdateEmployeeRate = (employeeId: string, newRate: number, effectiveDate?: string) => {
+    recordUserEdit();
     setEmployees(prev => prev.map(emp => {
       if (emp.id === employeeId) {
         const effDate = effectiveDate || getTodayDateStr();
@@ -370,6 +491,7 @@ export default function App() {
 
   // Settlement adjustments handler
   const handleUpdateAdjustment = (updatedAdj: MonthlySettlementAdjustment) => {
+    recordUserEdit();
     setAdjustments(prev => {
       const targetPeriodKey = updatedAdj.periodKey || updatedAdj.monthStr;
       const idx = prev.findIndex(a => {
@@ -387,6 +509,7 @@ export default function App() {
   };
 
   const handleAddVacationRequest = (vac: VacationEntry) => {
+    recordUserEdit();
     setVacations(prev => {
       const idx = prev.findIndex(v => v.id === vac.id);
       if (idx >= 0) {
@@ -398,13 +521,66 @@ export default function App() {
     });
   };
 
+  const handleUpdateVacationsList = (nextVacations: VacationEntry[]) => {
+    recordUserEdit();
+    setVacations(nextVacations);
+  };
+
+  const handleSetCurrency = (nextCurrency: CurrencyConfig) => {
+    recordUserEdit();
+    setCurrency(nextCurrency);
+  };
+
+  const handleSavePaymentReceipt = (receipt: PaymentReceipt) => {
+    recordUserEdit();
+    setPaymentReceipts(prev => {
+      const idx = prev.findIndex(r => r.id === receipt.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = receipt;
+        return copy;
+      }
+      return [receipt, ...prev];
+    });
+  };
+
+  const handleDeletePaymentReceipt = (id: string) => {
+    recordUserEdit();
+    const deletedReceipt = paymentReceipts.find(r => r.id === id);
+    const remainingReceipts = paymentReceipts.filter(r => r.id !== id);
+    deletedReceiptIdsRef.current.add(id);
+    setPaymentReceipts(remainingReceipts);
+    syncPaymentReceiptsToCloud(remainingReceipts)
+      .then(ok => recordCloudSyncResult(ok))
+      .catch(() => recordCloudSyncResult(false));
+
+    if (deletedReceipt) {
+      const stillHasReceiptForPeriod = remainingReceipts.some(
+        r => r.employeeId === deletedReceipt.employeeId && r.periodKey === deletedReceipt.periodKey
+      );
+      if (!stillHasReceiptForPeriod) {
+        setAdjustments(prev =>
+          prev.map(adj => {
+            const adjKey = adj.periodKey || adj.monthStr;
+            if (adj.employeeId === deletedReceipt.employeeId && adjKey === deletedReceipt.periodKey && adj.isPaid) {
+              return { ...adj, isPaid: false, paidAt: undefined };
+            }
+            return adj;
+          })
+        );
+      }
+    }
+  };
+
   // Clear all data (clean slate)
   const handleClearAllData = () => {
+    recordUserEdit();
     resetAllStorageToDefaults();
     setEmployees([]);
     setRecords([]);
     setAdjustments([]);
     setVacations([]);
+    setPaymentReceipts([]);
     setSelectedEmployeeId('');
     setDateStr(getTodayDateStr());
     setMonthStr(getCurrentMonthStr());
@@ -412,6 +588,7 @@ export default function App() {
 
   // Load sample demo data
   const handleLoadDemoData = () => {
+    recordUserEdit();
     const demo = loadSampleDemoData();
     setEmployees(demo.employees);
     setRecords(demo.records);
@@ -421,51 +598,42 @@ export default function App() {
     }
   };
 
-  // Export & Import backup JSON
-  const handleExportData = () => {
-    const exportData = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      employees,
-      records,
-      adjustments,
-      vacations,
-      currency
-    };
-    const jsonStr = JSON.stringify(exportData, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `respaldo_control_horas_${getTodayDateStr()}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+  // Export & Import backup JSON (business data only, leaves out settings/passwords/tokens)
+  const handleExportData = async () => {
+    await exportManualBackup(latestBusinessDataRef.current);
+  };
+
+  const handleBackupNow = async (): Promise<DailyBackupResult> => {
+    return await runDailyBackup(latestBusinessDataRef.current, { isManualNow: true });
   };
 
   const handleImportData = (jsonStr: string) => {
-    const data = JSON.parse(jsonStr);
-    if (data && Array.isArray(data.employees)) {
-      setEmployees(data.employees);
-      if (Array.isArray(data.records)) {
-        setRecords(data.records);
-      }
-      if (Array.isArray(data.adjustments)) {
-        setAdjustments(data.adjustments);
-      }
-      if (Array.isArray(data.vacations)) {
-        setVacations(data.vacations);
-      }
-      if (data.currency) {
-        setCurrency(data.currency);
-      }
-      if (data.employees.length > 0) {
-        setSelectedEmployeeId(data.employees[0].id);
-      }
-    } else {
-      throw new Error('Invalid JSON format');
-    }
+    const imported = importJson(jsonStr);
+    deletedEmployeeIdsRef.current.clear();
+    deletedReceiptIdsRef.current.clear();
+
+    setEmployees(imported.employees);
+    setRecords(imported.records);
+    setAdjustments(imported.adjustments);
+    setVacations(imported.vacations);
+    setPaymentReceipts(imported.paymentReceipts);
+    setCurrency(imported.currency);
+
+    const firstActive = imported.employees.find(e => e.active) || imported.employees[0];
+    setSelectedEmployeeId(firstActive ? firstActive.id : '');
+
+    // Mark restored data as pending upload so cloud stays identical
+    recordUserEdit();
+    Promise.all([
+      syncEmployeesToCloud(imported.employees),
+      syncRecordsToCloud(imported.records),
+      syncAdjustmentsToCloud(imported.adjustments),
+      syncVacationsToCloud(imported.vacations),
+      syncPaymentReceiptsToCloud(imported.paymentReceipts),
+      syncCurrencyToCloud(imported.currency)
+    ])
+      .then(results => recordCloudSyncResult(results.every(Boolean)))
+      .catch(() => recordCloudSyncResult(false));
   };
 
   const [mobilePortalLicense, setMobilePortalLicense] = useState<string>('');
@@ -581,14 +749,14 @@ export default function App() {
   };
 
   const quotaBanner = quotaExceeded ? (
-    <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+    <div className="bg-slate-100 border-b border-slate-300 text-slate-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
       <span>
         Google Maps Platform quota reached. If you are the app owner, visit{' '}
         <a
           href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
           target="_blank"
           rel="noopener noreferrer"
-          className="underline font-semibold text-amber-950 hover:text-amber-800"
+          className="underline font-semibold text-blue-700 hover:text-blue-900"
         >
           maps developer site
         </a>{' '}
@@ -684,27 +852,35 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         currency={currency}
-        setCurrency={setCurrency}
+        setCurrency={handleSetCurrency}
         onClearAllData={handleClearAllData}
         onExportData={handleExportData}
         onImportData={handleImportData}
+        onBackupNow={handleBackupNow}
+        backupSettings={backupSettings}
         currentUser={currentUser}
         onLogout={handleLogout}
       />
 
-      <main className="flex-1 w-full max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-7">
-        <div className="flex flex-col lg:flex-row gap-6 items-start">
-          {/* Left Column Navigation Options - 15% wider as requested */}
-          <aside className="w-full lg:w-[295px] xl:w-[330px] shrink-0 lg:sticky lg:top-20">
-            <SidebarNav
-              activeTab={activeTab}
-              setActiveTab={setActiveTab}
-              exEmployeesCount={employees.filter(e => !e.active).length}
-            />
-          </aside>
+      <div className="flex-1 flex flex-col lg:flex-row w-full">
+        {/* Left Column Navigation Options - Fixed/docked to the left side on desktop */}
+        <aside className="w-full px-3 pt-4 sm:px-6 lg:px-0 lg:pt-0 lg:w-[275px] xl:w-[300px] shrink-0 lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto lg:bg-white lg:border-r lg:border-slate-300 lg:z-20 print:hidden">
+          <SidebarNav
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            exEmployeesCount={employees.filter(e => !e.active).length}
+            receiptsCount={paymentReceipts.length}
+          />
+        </aside>
 
-          {/* Main Content View */}
-          <div className="flex-1 w-full min-w-0">
+        {/* Main Content + Footer Column */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          <BackupNag
+            daysWithoutBackup={backupNagDays}
+            onSaveNow={handleExportData}
+            onSnooze={() => snoozeBackupNag()}
+          />
+          <main className="flex-1 w-full max-w-[1640px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-6">
             {activeTab === 'daily' && (
               <DailyEntryView
                 dateStr={dateStr}
@@ -734,12 +910,27 @@ export default function App() {
               <MonthlySettlementView
                 monthStr={monthStr}
                 setMonthStr={setMonthStr}
+                selectedEmployeeId={selectedEmployeeId}
+                setSelectedEmployeeId={setSelectedEmployeeId}
                 employees={employees}
                 records={records}
                 adjustments={adjustments}
                 currency={currency}
+                paymentReceipts={paymentReceipts}
                 onUpdateEmployeeRate={handleUpdateEmployeeRate}
                 onUpdateAdjustment={handleUpdateAdjustment}
+                onUpdateEmployee={handleUpdateEmployee}
+                onSavePaymentReceipt={handleSavePaymentReceipt}
+                onGoToReceipts={() => setActiveTab('receipts')}
+              />
+            )}
+
+            {activeTab === 'receipts' && (
+              <PaymentReceiptsView
+                receipts={paymentReceipts}
+                employees={employees}
+                currency={currency}
+                onDeleteReceipt={handleDeletePaymentReceipt}
                 onUpdateEmployee={handleUpdateEmployee}
               />
             )}
@@ -760,7 +951,7 @@ export default function App() {
                 employees={employees}
                 currency={currency}
                 vacations={vacations}
-                onUpdateVacations={setVacations}
+                onUpdateVacations={handleUpdateVacationsList}
                 onAddEmployee={handleAddEmployee}
                 onUpdateEmployee={handleUpdateEmployee}
                 onDeleteEmployee={handleDeleteEmployee}
@@ -788,21 +979,21 @@ export default function App() {
                 onGoToActiveEmployees={() => setActiveTab('employees')}
               />
             )}
-          </div>
-        </div>
-      </main>
+          </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p>
-            ⏱️ <strong>Gestion de Empleados</strong> · Sistema con 2 Entradas y 2 Salidas Diarias
-          </p>
-          <p className="text-slate-400">
-            Los datos se guardan de manera segura en tu navegador
-          </p>
+          {/* Footer */}
+          <footer className="bg-white border-t border-slate-300 py-4 text-center text-xs text-slate-500 print:hidden">
+            <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+              <p>
+                ⏱️ <strong>Gestion de Empleados</strong> · Sistema con 2 Entradas y 2 Salidas Diarias
+              </p>
+              <p className="text-slate-400">
+                Los datos se guardan de manera segura en tu navegador
+              </p>
+            </div>
+          </footer>
         </div>
-      </footer>
+      </div>
 
       {/* Auto Updater Floating Banner */}
       <AutoUpdater />

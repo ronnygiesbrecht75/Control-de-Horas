@@ -86,11 +86,14 @@ export interface HourlyRateEntry {
 
 export interface Employee {
   id: string;
+  code?: string; // Código corto de empleado para carga rápida (ej. "1", "2", "101")
   name: string;
   role: string;
   hourlyRate: number; // default price per hour (e.g., 18000)
   rateHistory?: HourlyRateEntry[]; // historial de tarifas vigentes por fecha
   monthlyBaseSalary?: number; // optional fixed base salary
+  normalHoursPerDay?: number; // horas normales por día (si se superan, genera bono de hora extra)
+  overtimeBonusRate?: number; // bono adicional por cada hora extra que pase las horas normales por día
   paymentFrequency?: PaymentFrequency; // 'quincenal' (cada 15 días) | 'mensual' (cada 30 días)
   defaultEntry1?: string; // e.g., "08:00"
   defaultExit1?: string;  // e.g., "12:00"
@@ -151,7 +154,49 @@ export interface MonthlySettlementAdjustment {
   paidAt?: string; // ISO timestamp
 }
 
-export type ActiveTab = 'daily' | 'monthly' | 'settlement' | 'map' | 'employees' | 'ex-employees' | 'mobile-portal' | 'face-kiosk';
+export type PaymentMethod =
+  | 'Efectivo'
+  | 'Transferencia Bancaria'
+  | 'Cheque'
+  | 'Giros / Billetera'
+  | 'Otro';
+
+export interface PaymentReceipt {
+  id: string;
+  receiptNumber: string; // ej. "REC-0001"
+  employeeId: string;
+  employeeName: string;
+  employeeCode?: string;
+  employeeRole?: string;
+  employeePhone?: string;
+  paymentDate: string; // YYYY-MM-DD
+  createdAt: string;   // ISO timestamp
+  periodKey: string;
+  periodLabel: string;
+  germanPeriodLabel?: string;
+  startDate: string;
+  endDate: string;
+  daysWorked: number;
+  totalHours: number;
+  hourlyRate: number;
+  rateDetail?: string;
+  grossAmount: number;
+  overtimeExtraHours?: number;
+  overtimeBonusRate?: number;
+  overtimeBonusAmount?: number;
+  manualBonusAmount: number;
+  advanceAmount: number;
+  productDeductionsTotal: number;
+  productDeductionsList?: { dateStr: string; description: string; amount: number }[];
+  calculatedNetAmount: number;
+  paidAmount: number;
+  paymentMethod: PaymentMethod;
+  paymentReference?: string;
+  notes?: string;
+  language?: 'es' | 'de';
+}
+
+export type ActiveTab = 'daily' | 'monthly' | 'settlement' | 'receipts' | 'map' | 'employees' | 'ex-employees' | 'mobile-portal' | 'face-kiosk';
 
 export interface CurrencyConfig {
   symbol: string;

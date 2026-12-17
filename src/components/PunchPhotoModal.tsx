@@ -21,7 +21,7 @@ export const PunchPhotoModal: React.FC<PunchPhotoModalProps> = ({
 }) => {
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150">
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden relative">
+      <div className="bg-white rounded-3xl shadow-2xl border border-slate-300 w-full max-w-sm overflow-hidden relative">
         {/* Header */}
         <div className="bg-slate-900 px-4 py-3 flex items-center justify-between text-white">
           <div className="flex items-center gap-2">
@@ -44,7 +44,7 @@ export const PunchPhotoModal: React.FC<PunchPhotoModalProps> = ({
 
         {/* Photo view */}
         <div className="p-4 space-y-3">
-          <div className="aspect-square w-full rounded-2xl overflow-hidden bg-black shadow-inner border border-slate-200">
+          <div className="aspect-square w-full rounded-2xl overflow-hidden bg-black shadow-inner border border-slate-300">
             <img
               src={photoUrl}
               alt="Verificación facial"
@@ -52,7 +52,7 @@ export const PunchPhotoModal: React.FC<PunchPhotoModalProps> = ({
             />
           </div>
 
-          <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1.5 text-xs">
+          <div className="bg-slate-50 p-3 rounded-xl border border-slate-300 space-y-1.5 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-slate-500 font-medium">Empleado:</span>
               <strong className="text-slate-800">{employeeName}</strong>
@@ -65,7 +65,7 @@ export const PunchPhotoModal: React.FC<PunchPhotoModalProps> = ({
               <span className="text-slate-500 font-medium">Hora de Marcación:</span>
               <span className="font-mono font-black text-blue-700">{timeStr}</span>
             </div>
-            <div className="flex items-center justify-between pt-1 border-t border-slate-200/80">
+            <div className="flex items-center justify-between pt-1 border-t border-slate-300">
               <span className="text-slate-500 font-medium">Estado:</span>
               <span className="inline-flex items-center gap-1 font-bold text-emerald-700 text-[11px]">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />

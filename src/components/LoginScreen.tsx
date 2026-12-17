@@ -81,15 +81,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
-        <div className="bg-gradient-to-r from-orange-500 to-amber-500 p-6 sm:p-8 text-white text-center relative">
+      <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-300">
+        <div className="bg-blue-600 p-6 sm:p-8 text-white text-center relative">
           <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
             <ShieldCheck className="w-9 h-9 text-white" />
           </div>
           <h1 className="text-2xl font-black tracking-tight">
             Gestion de Empleados
           </h1>
-          <p className="text-orange-100 text-xs sm:text-sm mt-1">
+          <p className="text-blue-100 text-xs sm:text-sm mt-1">
             Gestión de Horas y Liquidaciones - Paraguay (₲)
           </p>
         </div>
@@ -107,7 +107,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
 
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium text-center">
+            <div className="p-3 bg-slate-100 border border-slate-300 rounded-xl text-xs text-slate-800 font-semibold text-center">
               {error}
             </div>
           )}
@@ -126,7 +126,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Ej: admin"
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all"
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
                   required
                 />
               </div>
@@ -145,7 +145,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all"
+                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
                   required
                 />
                 <button
@@ -175,7 +175,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
                     required
                   />
                 </div>
@@ -185,7 +185,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
           <button
             type="submit"
-            className="w-full py-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-sm rounded-xl shadow-lg shadow-orange-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             {isRegistering ? (
               <>
@@ -200,7 +200,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             )}
           </button>
 
-          <div className="pt-4 border-t border-slate-100 space-y-3">
+          <div className="pt-4 border-t border-slate-300 space-y-3">
             <button
               type="button"
               onClick={onGoToEmployeePortal}
@@ -228,7 +228,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   setIsRegistering(!isRegistering);
                   setError('');
                 }}
-                className="text-xs font-semibold text-orange-600 hover:text-orange-700 hover:underline"
+                className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
               >
                 {isRegistering
                   ? '¿Ya tienes una cuenta? Iniciar Sesión'
@@ -238,8 +238,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
 
           {!isRegistering && (
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-[11px] text-slate-500 text-center">
-              <span className="font-semibold text-slate-700">Acceso Administrador:</span> Usuario: <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">admin</code> | Clave: <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">admin</code>
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-300 text-[11px] text-slate-500 text-center">
+              <span className="font-semibold text-slate-700">Acceso Administrador:</span> Usuario: <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300">admin</code> | Clave: <code className="font-mono bg-white px-1 py-0.5 rounded border border-slate-300">admin</code>
             </div>
           )}
         </form>

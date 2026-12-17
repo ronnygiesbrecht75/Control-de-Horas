@@ -56,11 +56,11 @@ export interface GeoPunchItem {
 
 const PIN_STYLE_MAP: Record<string, { bg: string; border: string; label: string; badgeClass: string }> = {
   entry1: { bg: '#059669', border: '#065f46', label: 'Entrada', badgeClass: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
-  exit1: { bg: '#d97706', border: '#92400e', label: 'Salida Mediodía', badgeClass: 'text-amber-700 bg-amber-50 border-amber-200' },
+  exit1: { bg: '#475569', border: '#334155', label: 'Salida Mediodía', badgeClass: 'text-slate-700 bg-slate-100 border-slate-300' },
   entry2: { bg: '#2563eb', border: '#1e40af', label: 'Entrada Mediodía', badgeClass: 'text-blue-700 bg-blue-50 border-blue-200' },
-  exit2: { bg: '#e11d48', border: '#9f1239', label: 'Salida', badgeClass: 'text-rose-700 bg-rose-50 border-rose-200' },
-  intermediate_exit: { bg: '#7c3aed', border: '#5b21b6', label: 'Salida Intermedia', badgeClass: 'text-purple-700 bg-purple-50 border-purple-200' },
-  intermediate_return: { bg: '#0d9488', border: '#115e59', label: 'Regreso Intermedio', badgeClass: 'text-teal-700 bg-teal-50 border-teal-200' }
+  exit2: { bg: '#0f172a', border: '#020617', label: 'Salida', badgeClass: 'text-slate-900 bg-slate-200 border-slate-300' },
+  intermediate_exit: { bg: '#1e40af', border: '#1e3a8a', label: 'Salida Intermedia', badgeClass: 'text-blue-800 bg-blue-50 border-blue-200' },
+  intermediate_return: { bg: '#10b981', border: '#047857', label: 'Regreso Intermedio', badgeClass: 'text-emerald-800 bg-emerald-50 border-emerald-200' }
 };
 
 const MapCameraController: React.FC<{
@@ -147,7 +147,7 @@ const GeoPunchMarker: React.FC<{
             </div>
 
             {item.location.address && (
-              <p className="text-[11px] text-slate-700 leading-snug bg-slate-50 p-1.5 rounded-lg border border-slate-200">
+              <p className="text-[11px] text-slate-700 leading-snug bg-slate-50 p-1.5 rounded-lg border border-slate-300">
                 {item.location.address}
               </p>
             )}
@@ -187,16 +187,18 @@ export const LocationMapView: React.FC<LocationMapViewProps> = ({
   const [selectedPunchId, setSelectedPunchId] = useState<string | null>(null);
   const [photoPreview, setPhotoPreview] = useState<GeoPunchItem | null>(null);
 
-  // Lookup employees by ID using plain dictionary (avoiding global Map shadowing)
+  const activeEmployees = useMemo(() => employees.filter(e => e.active), [employees]);
+
+  // Lookup active employees by ID using plain dictionary (avoiding global Map shadowing)
   const employeeLookup = useMemo(() => {
     const dict: Record<string, Employee> = {};
-    employees.forEach(e => {
+    activeEmployees.forEach(e => {
       dict[e.id] = e;
     });
     return dict;
-  }, [employees]);
+  }, [activeEmployees]);
 
-  // Extract all GPS-tagged punches matching current filters
+  // Extract all GPS-tagged punches matching current filters (active employees only)
   const geoPunches = useMemo<GeoPunchItem[]>(() => {
     const items: GeoPunchItem[] = [];
 
@@ -206,9 +208,10 @@ export const LocationMapView: React.FC<LocationMapViewProps> = ({
       if (employeeFilter !== 'all' && rec.employeeId !== employeeFilter) return;
 
       const emp = employeeLookup[rec.employeeId];
-      const empName = emp?.name || 'Empleado';
-      const empRole = emp?.role || 'Operario';
-      const empColor = emp?.color || 'bg-blue-600';
+      if (!emp) return;
+      const empName = emp.name;
+      const empRole = emp.role || 'Operario';
+      const empColor = emp.color || 'bg-blue-600';
 
       // Prefer audit punches when available
       const seenKeys: Record<string, boolean> = {};
@@ -335,7 +338,7 @@ export const LocationMapView: React.FC<LocationMapViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Header & Controls */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-300 p-4 sm:p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
@@ -352,7 +355,7 @@ export const LocationMapView: React.FC<LocationMapViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <div className="flex items-center p-1 bg-slate-100 rounded-xl border border-slate-300">
               <button
                 type="button"
                 onClick={() => setScope('day')}
@@ -385,10 +388,10 @@ export const LocationMapView: React.FC<LocationMapViewProps> = ({
         </div>
 
         {/* Filter Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-300">
           <div className="flex flex-wrap items-center gap-3">
             {scope === 'day' && (
-              <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+              <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5">
                 <Calendar className="w-4 h-4 text-blue-600" />
                 <input
                   type="date"
@@ -403,7 +406,7 @@ export const LocationMapView: React.FC<LocationMapViewProps> = ({
             )}
 
             {scope === 'month' && (
-              <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+              <div className="flex items-center gap-1 bg-slate-50 border border-slate-300 rounded-xl px-2 py-1">
                 <button
                   type="button"
                   onClick={() => setMonthStr(getPrevMonthStr(monthStr))}
@@ -424,7 +427,7 @@ export const LocationMapView: React.FC<LocationMapViewProps> = ({
               </div>
             )}
 
-            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5">
               <Users className="w-4 h-4 text-slate-500" />
               <select
                 value={employeeFilter}
@@ -434,8 +437,8 @@ export const LocationMapView: React.FC<LocationMapViewProps> = ({
                 }}
                 className="text-xs font-bold text-slate-800 bg-transparent focus:outline-none cursor-pointer"
               >
-                <option value="all">Todos los empleados ({employees.filter(e => e.active).length})</option>
-                {employees.map(emp => (
+                <option value="all">Todos los empleados ({activeEmployees.length})</option>
+                {activeEmployees.map(emp => (
                   <option key={emp.id} value={emp.id}>
                     {emp.name} ({emp.role})
                   </option>
@@ -456,8 +459,8 @@ export const LocationMapView: React.FC<LocationMapViewProps> = ({
       {/* Main Split Map + Punch Feed */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Map Column */}
-        <div className="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-3 flex flex-col">
-          <div className="w-full h-[460px] lg:h-[540px] rounded-xl overflow-hidden border border-slate-200 relative">
+        <div className="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-300 p-3 flex flex-col">
+          <div className="w-full h-[460px] lg:h-[540px] rounded-xl overflow-hidden border border-slate-300 relative">
             <GoogleMapsWrapper fallbackLatLng={defaultCenter}>
               <GoogleMap
                 mapId="DEMO_MAP_ID"
@@ -487,16 +490,16 @@ export const LocationMapView: React.FC<LocationMapViewProps> = ({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-2 pt-3 text-[11px] font-semibold text-slate-600">
             <span className="text-slate-400">Referencias:</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-600" /> Entrada</span>
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-600" /> Salida Mediodía</span>
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-slate-600" /> Salida Mediodía</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-blue-600" /> Entrada Mediodía</span>
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-rose-600" /> Salida Final</span>
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-purple-600" /> Salida Intermedia</span>
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-slate-900" /> Salida Final</span>
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-blue-800" /> Salida Intermedia</span>
           </div>
         </div>
 
         {/* List Column */}
-        <div className="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col max-h-[595px]">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-300 p-4 flex flex-col max-h-[595px]">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-300">
             <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
               <Navigation className="w-4 h-4 text-blue-600" />
               <span>Marcaciones Registradas</span>
@@ -515,7 +518,7 @@ export const LocationMapView: React.FC<LocationMapViewProps> = ({
               </p>
             </div>
           ) : (
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 pr-1 mt-2">
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-300 pr-1 mt-2">
               {geoPunches.map(item => {
                 const styleInfo = PIN_STYLE_MAP[item.punchType] || PIN_STYLE_MAP.entry1;
                 const isActive = selectedPunchId === item.id;

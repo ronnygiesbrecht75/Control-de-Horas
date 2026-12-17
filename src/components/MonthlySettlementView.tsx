@@ -5,7 +5,9 @@ import {
   MonthlySettlementAdjustment, 
   CurrencyConfig,
   SettlementPeriodType,
-  SettlementPeriodConfig
+  SettlementPeriodConfig,
+  PaymentReceipt,
+  PaymentMethod
 } from '../types';
 import { 
   getAllDaysInMonth, 
@@ -21,7 +23,10 @@ import {
   getDaysInRange,
   getSettlementPeriods,
   calculateEndDateFor15Days,
-  calculateEmployeePeriodEarnings
+  calculateEmployeePeriodEarnings,
+  calculateEmployeeOvertimeBonus,
+  getTodayDateStr,
+  OvertimeBonusSummary
 } from '../utils/timeUtils';
 import { 
   DollarSign, 
@@ -46,19 +51,29 @@ import {
   Send,
   Copy,
   ExternalLink,
-  Globe
+  Globe,
+  Receipt,
+  Banknote,
+  Building2,
+  CreditCard,
+  Wallet
 } from 'lucide-react';
 
 interface MonthlySettlementViewProps {
   monthStr: string;
   setMonthStr: (month: string) => void;
+  selectedEmployeeId?: string;
+  setSelectedEmployeeId?: (id: string) => void;
   employees: Employee[];
   records: DailyTimeRecord[];
   adjustments: MonthlySettlementAdjustment[];
   currency: CurrencyConfig;
+  paymentReceipts?: PaymentReceipt[];
   onUpdateEmployeeRate: (employeeId: string, newRate: number) => void;
   onUpdateAdjustment: (adj: MonthlySettlementAdjustment) => void;
   onUpdateEmployee?: (emp: Employee) => void;
+  onSavePaymentReceipt?: (receipt: PaymentReceipt) => void;
+  onGoToReceipts?: () => void;
 }
 
 // Format phone number for WhatsApp wa.me links
@@ -124,7 +139,8 @@ export function buildWhatsAppMessage(
   currency: CurrencyConfig,
   language: 'es' | 'de' = 'es',
   germanPeriodLabel?: string,
-  rateDetail?: string
+  rateDetail?: string,
+  overtime?: OvertimeBonusSummary
 ): string {
   const lines: string[] = [];
 
@@ -141,6 +157,9 @@ export function buildWhatsAppMessage(
     }
     lines.push(`💰 *Zwischensumme Stunden:* ${formatCurrencyWithSymbol(gross, currency.symbol, currency.code)}`);
 
+    if (overtime && overtime.bonusAmount > 0) {
+      lines.push(`⚡ *Überstunden-Bonus (${overtime.extraHours.toFixed(2)} Std. > ${overtime.normalHoursPerDay} Std./Tag):* +${formatCurrencyWithSymbol(overtime.bonusAmount, currency.symbol, currency.code)}`);
+    }
     if ((adj.bonusAmount || 0) > 0) {
       lines.push(`🎁 *Prämien / Boni:* +${formatCurrencyWithSymbol(adj.bonusAmount, currency.symbol, currency.code)}`);
     }
@@ -175,6 +194,9 @@ export function buildWhatsAppMessage(
     }
     lines.push(`💰 *Subtotal horas:* ${formatCurrencyWithSymbol(gross, currency.symbol, currency.code)}`);
 
+    if (overtime && overtime.bonusAmount > 0) {
+      lines.push(`⚡ *Bono Horas Extra (${overtime.extraHours.toFixed(2)} hs > ${overtime.normalHoursPerDay} h/día):* +${formatCurrencyWithSymbol(overtime.bonusAmount, currency.symbol, currency.code)}`);
+    }
     if ((adj.bonusAmount || 0) > 0) {
       lines.push(`🎁 *Bonificaciones:* +${formatCurrencyWithSymbol(adj.bonusAmount, currency.symbol, currency.code)}`);
     }
@@ -204,15 +226,71 @@ export function buildWhatsAppMessage(
 export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
   monthStr,
   setMonthStr,
+  selectedEmployeeId,
+  setSelectedEmployeeId,
   employees,
   records,
   adjustments,
   currency,
+  paymentReceipts = [],
   onUpdateEmployeeRate,
   onUpdateAdjustment,
-  onUpdateEmployee
+  onUpdateEmployee,
+  onSavePaymentReceipt,
+  onGoToReceipts
 }) => {
-  const activeEmployees = employees.filter(e => e.active);
+  const activeEmployees = useMemo(() => employees.filter(e => e.active), [employees]);
+
+  const [fallbackEmpId, setFallbackEmpId] = useState<string>(() => activeEmployees[0]?.id || '');
+  const activeSelectedId = selectedEmployeeId || fallbackEmpId;
+
+  const handleSelectEmployeeId = (id: string) => {
+    if (setSelectedEmployeeId) {
+      setSelectedEmployeeId(id);
+    } else {
+      setFallbackEmpId(id);
+    }
+  };
+
+  const selectedEmployee = useMemo(
+    () =>
+      activeEmployees.find(e => e.id === activeSelectedId) ||
+      activeEmployees[0] ||
+      null,
+    [activeSelectedId, activeEmployees]
+  );
+
+  const getEmpCode = (emp: Employee) => {
+    if (emp.code && emp.code.trim()) return emp.code.trim();
+    const idx = activeEmployees.findIndex(e => e.id === emp.id);
+    return idx >= 0 ? String(idx + 1) : '';
+  };
+
+  const [codeInput, setCodeInput] = useState<string>(() => (selectedEmployee ? getEmpCode(selectedEmployee) : ''));
+
+  React.useEffect(() => {
+    if (selectedEmployee) {
+      setCodeInput(getEmpCode(selectedEmployee));
+    } else {
+      setCodeInput('');
+    }
+  }, [selectedEmployee?.id, selectedEmployee?.code, activeEmployees.length]);
+
+  const handleCodeChange = (val: string) => {
+    setCodeInput(val);
+    const normalized = val.trim().toLowerCase();
+    if (!normalized) return;
+    const byExact = activeEmployees.find(e => getEmpCode(e).toLowerCase() === normalized);
+    if (byExact) {
+      handleSelectEmployeeId(byExact.id);
+      return;
+    }
+    const num = parseInt(normalized, 10);
+    if (!isNaN(num) && num >= 1 && num <= activeEmployees.length) {
+      handleSelectEmployeeId(activeEmployees[num - 1].id);
+    }
+  };
+
   const [selectedReceiptEmp, setSelectedReceiptEmp] = useState<Employee | null>(null);
 
   // Preferred receipt language: Spanish ('es') or German ('de')
@@ -239,9 +317,18 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
   const [savePhoneToProfile, setSavePhoneToProfile] = useState<boolean>(true);
   const [copiedSuccess, setCopiedSuccess] = useState<boolean>(false);
 
+  // Payment Receipt creation modal state
+  const [isPayReceiptModalOpen, setIsPayReceiptModalOpen] = useState<boolean>(false);
+  const [receiptPayDate, setReceiptPayDate] = useState<string>(() => getTodayDateStr());
+  const [receiptPayAmount, setReceiptPayAmount] = useState<string>('');
+  const [receiptPayMethod, setReceiptPayMethod] = useState<PaymentMethod>('Efectivo');
+  const [receiptPayReference, setReceiptPayReference] = useState<string>('');
+  const [receiptPayNotes, setReceiptPayNotes] = useState<string>('');
+  const [markPeriodAsPaid, setMarkPeriodAsPaid] = useState<boolean>(true);
+  const [savedReceiptBanner, setSavedReceiptBanner] = useState<PaymentReceipt | null>(null);
+
   // Period mode selection: 'quincenal_1' | 'quincenal_2' | 'mensual' | 'custom'
   const [selectedPeriodType, setSelectedPeriodType] = useState<SettlementPeriodType>('quincenal_1');
-  const [frequencyFilter, setFrequencyFilter] = useState<'all' | 'quincenal' | 'mensual'>('all');
 
   // Custom date range state (when user selects 'custom' or wants custom 15-day window)
   const defaultPresets = useMemo(() => getSettlementPeriods(monthStr), [monthStr]);
@@ -331,14 +418,12 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
   // Helper to get adjustment for employee in this specific period
   const getEmployeeAdjustment = (employeeId: string): MonthlySettlementAdjustment => {
     const periodKey = currentPeriodConfig.periodKey;
-    
-    // Look up by periodKey first
+
     const foundByPeriod = adjustments.find(
       a => a.employeeId === employeeId && (a.periodKey === periodKey || (currentPeriodConfig.type === 'mensual' && a.monthStr === monthStr && !a.periodKey))
     );
     if (foundByPeriod) return foundByPeriod;
 
-    // Fallback if legacy record exists for monthStr and we are in monthly mode
     if (currentPeriodConfig.type === 'mensual') {
       const foundLegacy = adjustments.find(a => a.employeeId === employeeId && a.monthStr === monthStr);
       if (foundLegacy) return foundLegacy;
@@ -358,30 +443,93 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
     };
   };
 
-  // Filter employees based on frequency filter
-  const displayedEmployees = activeEmployees.filter(emp => {
-    if (frequencyFilter === 'all') return true;
-    const freq = emp.paymentFrequency || 'mensual';
-    return freq === frequencyFilter;
-  });
+  // Compute day-by-day payment status for the selected employee across periodDays
+  const periodDayStatuses = useMemo(() => {
+    if (!selectedEmployee) return [];
+    const empReceipts = paymentReceipts.filter(r => r.employeeId === selectedEmployee.id);
+    const empPaidAdjs = adjustments.filter(a => a.employeeId === selectedEmployee.id && a.isPaid);
 
-  // Calculate team totals for the selected period (including daily product deductions)
-  let teamTotalHours = 0;
-  let teamTotalPayroll = 0;
-  let teamPaidCount = 0;
+    return periodDays.map(d => {
+      const rec = records.find(
+        r => r.id === `${selectedEmployee.id}_${d}` || (r.employeeId === selectedEmployee.id && r.dateStr === d)
+      );
+      const hours = rec?.totalHours || 0;
 
-  displayedEmployees.forEach(emp => {
-    const stats = getEmployeePeriodStats(emp.id);
-    const adj = getEmployeeAdjustment(emp.id);
-    const earnings = calculateEmployeePeriodEarnings(emp, stats.totalHours, stats.dailyItems);
-    const net = earnings.gross + (adj.bonusAmount || 0) - (adj.advanceAmount || 0) - stats.totalProductDeductions;
-    teamTotalHours += stats.totalHours;
-    teamTotalPayroll += Math.max(0, net);
-    if (adj.isPaid) teamPaidCount += 1;
-  });
+      const matchingReceipt = empReceipts.find(
+        r => r.startDate && r.endDate && d >= r.startDate && d <= r.endDate
+      );
 
-  // Handle CSV export
+      let isPaid = Boolean(matchingReceipt);
+      if (!isPaid) {
+        const matchingAdj = empPaidAdjs.find(a => {
+          if (a.startDate && a.endDate) {
+            return d >= a.startDate && d <= a.endDate;
+          }
+          const ym = d.slice(0, 7);
+          const dayNum = parseInt(d.slice(8, 10), 10);
+          if (a.periodKey === `${ym}-Q1`) return dayNum >= 1 && dayNum <= 15;
+          if (a.periodKey === `${ym}-Q2`) return dayNum >= 16;
+          if (a.monthStr === ym && (!a.periodKey || a.periodKey === ym)) return true;
+          return false;
+        });
+        isPaid = Boolean(matchingAdj);
+      }
+
+      return {
+        dateStr: d,
+        hours,
+        isPaid,
+        receiptNumber: matchingReceipt?.receiptNumber
+      };
+    });
+  }, [selectedEmployee, periodDays, paymentReceipts, adjustments, records]);
+
+  const paidDaysList = useMemo(() => periodDayStatuses.filter(d => d.isPaid), [periodDayStatuses]);
+  const pendingDaysList = useMemo(() => periodDayStatuses.filter(d => !d.isPaid), [periodDayStatuses]);
+  const paidHoursTotal = useMemo(
+    () => Number(paidDaysList.reduce((sum, d) => sum + d.hours, 0).toFixed(2)),
+    [paidDaysList]
+  );
+  const pendingHoursTotal = useMemo(
+    () => Number(pendingDaysList.reduce((sum, d) => sum + d.hours, 0).toFixed(2)),
+    [pendingDaysList]
+  );
+
+  // Payment status derived solely from saved receipts / paid records (never toggled manually via button)
+  const paymentStatusMode: 'paid' | 'partial' | 'pending' = useMemo(() => {
+    if (periodDayStatuses.length === 0) return 'pending';
+    if (paidDaysList.length === periodDayStatuses.length) return 'paid';
+    if (paidDaysList.length > 0) return 'partial';
+    return 'pending';
+  }, [periodDayStatuses.length, paidDaysList.length]);
+
+  // Compute settlement values exclusively for the selected employee
+  const selectedStats = selectedEmployee ? getEmployeePeriodStats(selectedEmployee.id) : null;
+  const selectedAdjRaw = selectedEmployee ? getEmployeeAdjustment(selectedEmployee.id) : null;
+  const selectedAdj = selectedAdjRaw
+    ? { ...selectedAdjRaw, isPaid: paymentStatusMode === 'paid' }
+    : null;
+  const selectedEarnings =
+    selectedEmployee && selectedStats
+      ? calculateEmployeePeriodEarnings(selectedEmployee, selectedStats.totalHours, selectedStats.dailyItems)
+      : null;
+  const selectedOvertime =
+    selectedEmployee && selectedStats
+      ? calculateEmployeeOvertimeBonus(selectedEmployee, selectedStats.dailyItems)
+      : null;
+  const selectedGross = selectedEarnings ? selectedEarnings.gross : 0;
+  const selectedNet =
+    selectedEmployee && selectedStats && selectedAdj && selectedOvertime
+      ? selectedGross +
+        (selectedAdj.bonusAmount || 0) +
+        selectedOvertime.bonusAmount -
+        (selectedAdj.advanceAmount || 0) -
+        selectedStats.totalProductDeductions
+      : 0;
+
+  // Handle CSV export (only for the selected employee)
   const handleExportCSV = () => {
+    if (!selectedEmployee || !selectedStats || !selectedAdj || !selectedEarnings || !selectedOvertime) return;
     const headers = [
       'Empleado',
       'Cargo',
@@ -391,44 +539,47 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
       'Hasta',
       'Días Trabajados',
       'Horas Totales',
+      'Horas Extra',
       'Precio Hora / Tarifas',
       'Subtotal Bruto',
-      'Bonos',
+      'Bono Horas Extra',
+      'Bonos Manuales',
       'Adelantos',
       'Retiro Productos',
       'Total a Pagar (Neto)',
       'Estado'
     ];
-    const rows = displayedEmployees.map(emp => {
-      const stats = getEmployeePeriodStats(emp.id);
-      const adj = getEmployeeAdjustment(emp.id);
-      const earnings = calculateEmployeePeriodEarnings(emp, stats.totalHours, stats.dailyItems);
-      const net = earnings.gross + (adj.bonusAmount || 0) - (adj.advanceAmount || 0) - stats.totalProductDeductions;
-      const rateLabel = earnings.hasMultipleRates ? earnings.detail : emp.hourlyRate.toFixed(2);
-      return [
-        `"${emp.name}"`,
-        `"${emp.role}"`,
-        emp.paymentFrequency === 'quincenal' ? 'Quincenal' : 'Mensual',
-        `"${currentPeriodConfig.label}"`,
-        currentPeriodConfig.startDate,
-        currentPeriodConfig.endDate,
-        stats.daysWorked,
-        stats.totalHours.toFixed(2),
-        `"${rateLabel}"`,
-        earnings.gross.toFixed(2),
-        (adj.bonusAmount || 0).toFixed(2),
-        (adj.advanceAmount || 0).toFixed(2),
-        (stats.totalProductDeductions || 0).toFixed(2),
-        Math.max(0, net).toFixed(2),
-        adj.isPaid ? 'Pagado' : 'Pendiente'
-      ].join(',');
-    });
+    const rateLabel = selectedEarnings.hasMultipleRates
+      ? selectedEarnings.detail
+      : selectedEmployee.hourlyRate.toFixed(2);
+    const row = [
+      `"${selectedEmployee.name}"`,
+      `"${selectedEmployee.role}"`,
+      selectedEmployee.paymentFrequency === 'quincenal' ? 'Quincenal' : 'Mensual',
+      `"${currentPeriodConfig.label}"`,
+      currentPeriodConfig.startDate,
+      currentPeriodConfig.endDate,
+      selectedStats.daysWorked,
+      selectedStats.totalHours.toFixed(2),
+      selectedOvertime.extraHours.toFixed(2),
+      `"${rateLabel}"`,
+      selectedGross.toFixed(2),
+      selectedOvertime.bonusAmount.toFixed(2),
+      (selectedAdj.bonusAmount || 0).toFixed(2),
+      (selectedAdj.advanceAmount || 0).toFixed(2),
+      (selectedStats.totalProductDeductions || 0).toFixed(2),
+      Math.max(0, selectedNet).toFixed(2),
+      selectedAdj.isPaid ? 'Pagado' : 'Pendiente'
+    ].join(',');
 
-    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows].join('\n');
+    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), row].join('\n');
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `liquidacion_${currentPeriodConfig.periodKey}.csv`);
+    link.setAttribute(
+      'download',
+      `liquidacion_${selectedEmployee.name.replace(/\s+/g, '_')}_${currentPeriodConfig.periodKey}.csv`
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -465,10 +616,12 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
   const handleSendWhatsApp = () => {
     if (!whatsappModalEmp) return;
     const stats = getEmployeePeriodStats(whatsappModalEmp.id);
-    const adj = getEmployeeAdjustment(whatsappModalEmp.id);
+    const adjRaw = getEmployeeAdjustment(whatsappModalEmp.id);
+    const adj = whatsappModalEmp.id === selectedEmployee?.id ? { ...adjRaw, isPaid: paymentStatusMode === 'paid' } : adjRaw;
     const earnings = calculateEmployeePeriodEarnings(whatsappModalEmp, stats.totalHours, stats.dailyItems);
+    const overtime = calculateEmployeeOvertimeBonus(whatsappModalEmp, stats.dailyItems);
     const gross = earnings.gross;
-    const net = gross + (adj.bonusAmount || 0) - (adj.advanceAmount || 0) - stats.totalProductDeductions;
+    const net = gross + (adj.bonusAmount || 0) + overtime.bonusAmount - (adj.advanceAmount || 0) - stats.totalProductDeductions;
 
     const trimmedPhone = whatsappPhone.trim();
     if (savePhoneToProfile && onUpdateEmployee && trimmedPhone && trimmedPhone !== (whatsappModalEmp.phone || '')) {
@@ -489,7 +642,8 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
       currency,
       receiptLanguage,
       germanPeriod,
-      earnings.hasMultipleRates ? earnings.detail : undefined
+      earnings.hasMultipleRates ? earnings.detail : undefined,
+      overtime
     );
 
     const formattedPhone = formatPhoneNumberForWhatsApp(trimmedPhone);
@@ -504,10 +658,12 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
   const handleCopyWhatsAppMessage = () => {
     if (!whatsappModalEmp) return;
     const stats = getEmployeePeriodStats(whatsappModalEmp.id);
-    const adj = getEmployeeAdjustment(whatsappModalEmp.id);
+    const adjRaw = getEmployeeAdjustment(whatsappModalEmp.id);
+    const adj = whatsappModalEmp.id === selectedEmployee?.id ? { ...adjRaw, isPaid: paymentStatusMode === 'paid' } : adjRaw;
     const earnings = calculateEmployeePeriodEarnings(whatsappModalEmp, stats.totalHours, stats.dailyItems);
+    const overtime = calculateEmployeeOvertimeBonus(whatsappModalEmp, stats.dailyItems);
     const gross = earnings.gross;
-    const net = gross + (adj.bonusAmount || 0) - (adj.advanceAmount || 0) - stats.totalProductDeductions;
+    const net = gross + (adj.bonusAmount || 0) + overtime.bonusAmount - (adj.advanceAmount || 0) - stats.totalProductDeductions;
 
     const germanPeriod = getGermanPeriodLabel(currentPeriodConfig, monthStr);
     const msg = buildWhatsAppMessage(
@@ -520,7 +676,8 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
       currency,
       receiptLanguage,
       germanPeriod,
-      earnings.hasMultipleRates ? earnings.detail : undefined
+      earnings.hasMultipleRates ? earnings.detail : undefined,
+      overtime
     );
 
     navigator.clipboard.writeText(msg);
@@ -528,537 +685,454 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
     setTimeout(() => setCopiedSuccess(false), 2500);
   };
 
+  const existingReceiptsForPeriod = useMemo(() => {
+    if (!selectedEmployee) return [];
+    return paymentReceipts.filter(
+      r => r.employeeId === selectedEmployee.id && r.periodKey === currentPeriodConfig.periodKey
+    );
+  }, [paymentReceipts, selectedEmployee, currentPeriodConfig.periodKey]);
+
+  const handleOpenPayReceiptModal = () => {
+    if (!selectedEmployee || !selectedAdj) return;
+    const defaultNet = Math.max(0, selectedNet);
+    const formattedDefault =
+      currency.code === 'PYG' || currency.code === 'GS'
+        ? String(Math.round(defaultNet))
+        : defaultNet.toFixed(2);
+    setReceiptPayDate(getTodayDateStr());
+    setReceiptPayAmount(formattedDefault);
+    setReceiptPayMethod('Efectivo');
+    setReceiptPayReference('');
+    setReceiptPayNotes(selectedAdj.notes || '');
+    setMarkPeriodAsPaid(true);
+    setIsPayReceiptModalOpen(true);
+  };
+
+  const getNextReceiptNumber = () => {
+    let maxNum = 0;
+    paymentReceipts.forEach(r => {
+      const m = r.receiptNumber?.match(/(\d+)$/);
+      if (m) {
+        const parsed = parseInt(m[1], 10);
+        if (!isNaN(parsed) && parsed > maxNum) maxNum = parsed;
+      }
+    });
+    const nextNum = Math.max(maxNum + 1, paymentReceipts.length + 1);
+    return `REC-${String(nextNum).padStart(4, '0')}`;
+  };
+
+  const handleConfirmSaveReceipt = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedEmployee || !selectedStats || !selectedAdj || !selectedEarnings || !selectedOvertime) return;
+
+    const parsedAmount = parseFloat(receiptPayAmount);
+    const finalPaidAmount = isNaN(parsedAmount) ? Math.max(0, selectedNet) : Math.max(0, parsedAmount);
+
+    const newReceipt: PaymentReceipt = {
+      id: `rec-${Date.now()}`,
+      receiptNumber: getNextReceiptNumber(),
+      employeeId: selectedEmployee.id,
+      employeeName: selectedEmployee.name,
+      employeeCode: getEmpCode(selectedEmployee),
+      employeeRole: selectedEmployee.role,
+      employeePhone: selectedEmployee.phone,
+      paymentDate: receiptPayDate || getTodayDateStr(),
+      createdAt: new Date().toISOString(),
+      periodKey: currentPeriodConfig.periodKey,
+      periodLabel: currentPeriodConfig.label,
+      germanPeriodLabel: getGermanPeriodLabel(currentPeriodConfig, monthStr),
+      startDate: currentPeriodConfig.startDate,
+      endDate: currentPeriodConfig.endDate,
+      daysWorked: selectedStats.daysWorked,
+      totalHours: selectedStats.totalHours,
+      hourlyRate: selectedEmployee.hourlyRate,
+      rateDetail: selectedEarnings.hasMultipleRates ? selectedEarnings.detail : undefined,
+      grossAmount: selectedGross,
+      overtimeExtraHours: selectedOvertime.extraHours,
+      overtimeBonusRate: selectedOvertime.overtimeBonusRate,
+      overtimeBonusAmount: selectedOvertime.bonusAmount,
+      manualBonusAmount: selectedAdj.bonusAmount || 0,
+      advanceAmount: selectedAdj.advanceAmount || 0,
+      productDeductionsTotal: selectedStats.totalProductDeductions || 0,
+      productDeductionsList: selectedStats.productDeductionsList,
+      calculatedNetAmount: Math.max(0, selectedNet),
+      paidAmount: finalPaidAmount,
+      paymentMethod: receiptPayMethod,
+      paymentReference: receiptPayReference.trim() || undefined,
+      notes: receiptPayNotes.trim() || undefined,
+      language: receiptLanguage
+    };
+
+    if (onSavePaymentReceipt) {
+      onSavePaymentReceipt(newReceipt);
+    }
+
+    if (markPeriodAsPaid) {
+      onUpdateAdjustment({
+        ...selectedAdj,
+        periodKey: currentPeriodConfig.periodKey,
+        startDate: currentPeriodConfig.startDate,
+        endDate: currentPeriodConfig.endDate,
+        notes: receiptPayNotes.trim() || selectedAdj.notes,
+        isPaid: true,
+        paidAt: new Date().toISOString()
+      });
+    }
+
+    setSavedReceiptBanner(newReceipt);
+    setIsPayReceiptModalOpen(false);
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Top Banner & Period Selector Card - Fixed sticky header (compact 30% reduced height) */}
-      <div className="sticky top-16 z-20 bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-3.5 space-y-2.5">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-emerald-50 rounded-xl text-emerald-600 shrink-0">
-              <DollarSign className="w-4 h-4" />
-            </div>
+    <div className="space-y-4">
+      {savedReceiptBanner && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+          <div className="flex items-center gap-2.5 text-emerald-900">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
             <div>
-              <h2 className="text-base font-bold text-slate-900 leading-tight">
-                Liquidación y Pago de Empleados
-              </h2>
+              <span className="font-bold">Recibo {savedReceiptBanner.receiptNumber} guardado</span>
+              <span className="text-emerald-700 mx-1.5">·</span>
+              <span>{savedReceiptBanner.employeeName}</span>
+              <span className="text-emerald-700 mx-1.5">·</span>
+              <strong className="font-mono tabular-nums">
+                {formatCurrencyWithSymbol(savedReceiptBanner.paidAmount, currency.symbol, currency.code)}
+              </strong>
+              <span className="text-emerald-700 mx-1.5">·</span>
+              <span>{savedReceiptBanner.paymentMethod}</span>
             </div>
           </div>
-
-          {/* Month Picker, Language and CSV Export */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200">
+          <div className="flex items-center gap-2">
+            {onGoToReceipts && (
               <button
+                type="button"
+                onClick={onGoToReceipts}
+                className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Ir a Recibos de Pagos
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSavedReceiptBanner(null)}
+              className="p-1 text-emerald-600 hover:text-emerald-800 rounded-lg cursor-pointer"
+              aria-label="Cerrar aviso"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* SINGLE UNIFIED LIQUIDACIÓN CONTAINER & TABLE */}
+      <div className="bg-white rounded-xl border border-slate-300 overflow-hidden shadow-xs">
+        {/* 1. Compact Header Bar */}
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-300 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+              Liquidación y Pago
+            </h2>
+            {selectedEmployee && (
+              <p className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-slate-800">{selectedEmployee.name}</span>
+                {selectedEmployee.role && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{selectedEmployee.role}</span>
+                  </>
+                )}
+                <span aria-hidden="true">·</span>
+                <span>{selectedEmployee.paymentFrequency === 'quincenal' ? 'Quincenal' : 'Mensual'}</span>
+                <span aria-hidden="true">·</span>
+                <span>{currentPeriodConfig.label}</span>
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Month Picker */}
+            <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-300">
+              <button
+                type="button"
                 onClick={() => setMonthStr(getPrevMonthStr(monthStr))}
                 title="Mes anterior"
-                className="p-1 hover:bg-white text-slate-600 rounded-lg transition-colors cursor-pointer"
+                className="p-1.5 hover:bg-white text-slate-600 rounded-md transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <div className="px-2 py-0.5 font-bold text-xs text-slate-800 capitalize">
+              <div className="px-2.5 py-0.5 font-bold text-xs text-slate-800 capitalize whitespace-nowrap">
                 {formatMonthSpanish(monthStr)}
               </div>
               <button
+                type="button"
                 onClick={() => setMonthStr(getNextMonthStr(monthStr))}
                 title="Mes siguiente"
-                className="p-1 hover:bg-white text-slate-600 rounded-lg transition-colors cursor-pointer"
+                className="p-1.5 hover:bg-white text-slate-600 rounded-md transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
             {/* Language Selector for Receipts & WhatsApp */}
-            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200">
-              <span className="text-[10px] font-bold text-slate-600 flex items-center gap-1 px-1.5">
-                <Globe className="w-3 h-3 text-emerald-600" />
-                <span>Idioma:</span>
-              </span>
+            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-300">
               <button
                 type="button"
                 onClick={() => handleSetReceiptLanguage('es')}
                 title="Generar recibos y WhatsApp en Español"
-                className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   receiptLanguage === 'es'
-                    ? 'bg-blue-600 text-white shadow-2xs'
+                    ? 'bg-blue-600 text-white'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <span>🇪🇸 ES</span>
+                🇪🇸 ES
               </button>
               <button
                 type="button"
                 onClick={() => handleSetReceiptLanguage('de')}
                 title="Abrechnungsbelege und WhatsApp auf Deutsch"
-                className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   receiptLanguage === 'de'
-                    ? 'bg-emerald-600 text-white shadow-2xs'
+                    ? 'bg-emerald-600 text-white'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <span>🇩🇪 DE</span>
+                🇩🇪 DE
               </button>
             </div>
 
             <button
+              type="button"
               onClick={handleExportCSV}
-              className="flex items-center gap-1 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+              disabled={!selectedEmployee}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 disabled:opacity-40 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Download className="w-3 h-3" />
+              <Download className="w-3.5 h-3.5" />
               <span>Exportar Excel</span>
             </button>
           </div>
         </div>
 
-        {/* PERIOD CONTROLS BAR: 15 Días vs 30 Días */}
-        <div className="mt-2 pt-2 border-t border-slate-100 space-y-2">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
-              Período a Liquidar:
-            </span>
+        {/* 2. Controls Strip: Employee Selector (Code + Dropdown) + Period Selector */}
+        <div className="p-4 sm:p-5 bg-slate-50/70 border-b border-slate-300 space-y-3">
+          <div className="flex flex-wrap items-end gap-3">
+            {/* Employee Code */}
+            <div className="w-24 sm:w-[82px]">
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Código
+              </label>
+              <input
+                type="text"
+                value={codeInput}
+                onChange={(e) => handleCodeChange(e.target.value)}
+                placeholder="Cód."
+                className="w-full h-9 px-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold tabular-nums text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none text-center"
+              />
+            </div>
 
-            {/* Filter by employee frequency */}
-            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl text-xs">
-              <span className="text-slate-400 font-semibold px-1.5 text-[10px]">Ver:</span>
-              <button
-                onClick={() => setFrequencyFilter('all')}
-                className={`px-2 py-0.5 rounded-lg text-xs transition-colors cursor-pointer ${
-                  frequencyFilter === 'all'
-                    ? 'bg-white text-slate-900 font-bold shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+            {/* Employee Dropdown */}
+            <div className="flex-1 sm:flex-none sm:w-[250px] min-w-[180px]">
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Empleado Elegido
+              </label>
+              <select
+                value={selectedEmployee?.id || ''}
+                onChange={(e) => handleSelectEmployeeId(e.target.value)}
+                className="w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none cursor-pointer"
               >
-                Todos ({activeEmployees.length})
-              </button>
-              <button
-                onClick={() => setFrequencyFilter('quincenal')}
-                className={`px-2 py-0.5 rounded-lg text-xs transition-colors cursor-pointer ${
-                  frequencyFilter === 'quincenal'
-                    ? 'bg-purple-600 text-white font-bold shadow-2xs'
-                    : 'text-slate-600 hover:text-purple-700'
-                }`}
+                {activeEmployees.length === 0 ? (
+                  <option value="">Sin empleados activos</option>
+                ) : (
+                  activeEmployees.map(emp => (
+                    <option key={emp.id} value={emp.id}>
+                      {getEmpCode(emp)} · {emp.name} ({emp.role || 'Operario'})
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+
+            {/* Period Single Dropdown */}
+            <div className="w-full sm:w-[220px]">
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Período a Liquidar
+              </label>
+              <select
+                value={selectedPeriodType}
+                onChange={(e) => setSelectedPeriodType(e.target.value as SettlementPeriodType)}
+                className="w-full h-9 px-2.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none cursor-pointer"
               >
-                Quincenales
-              </button>
-              <button
-                onClick={() => setFrequencyFilter('mensual')}
-                className={`px-2 py-0.5 rounded-lg text-xs transition-colors cursor-pointer ${
-                  frequencyFilter === 'mensual'
-                    ? 'bg-blue-600 text-white font-bold shadow-2xs'
-                    : 'text-slate-600 hover:text-blue-700'
-                }`}
-              >
-                Mensuales
-              </button>
+                <option value="quincenal_1">1ª Quincena (1-15)</option>
+                <option value="quincenal_2">2ª Quincena (16-{defaultPresets[1].endDate.slice(8)})</option>
+                <option value="mensual">Mes Completo</option>
+                <option value="custom">Personalizado</option>
+              </select>
             </div>
           </div>
 
-          {/* Quick Period Buttons: Compact */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedPeriodType('quincenal_1')}
-              className={`px-3 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
-                selectedPeriodType === 'quincenal_1'
-                  ? 'bg-purple-50/90 border-purple-500 ring-2 ring-purple-500/20 shadow-xs'
-                  : 'bg-white border-slate-200 hover:border-slate-300'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className={`text-xs font-black uppercase ${
-                  selectedPeriodType === 'quincenal_1' ? 'text-purple-800' : 'text-slate-700'
-                }`}>
-                  1ª Quincena
-                </span>
-                {selectedPeriodType === 'quincenal_1' && <Check className="w-3.5 h-3.5 text-purple-600" />}
-              </div>
-              <p className="text-[10px] text-slate-500 font-medium">1 al 15 de {formatMonthSpanish(monthStr).split(' ')[0]}</p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedPeriodType('quincenal_2')}
-              className={`px-3 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
-                selectedPeriodType === 'quincenal_2'
-                  ? 'bg-purple-50/90 border-purple-500 ring-2 ring-purple-500/20 shadow-xs'
-                  : 'bg-white border-slate-200 hover:border-slate-300'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className={`text-xs font-black uppercase ${
-                  selectedPeriodType === 'quincenal_2' ? 'text-purple-800' : 'text-slate-700'
-                }`}>
-                  2ª Quincena
-                </span>
-                {selectedPeriodType === 'quincenal_2' && <Check className="w-3.5 h-3.5 text-purple-600" />}
-              </div>
-              <p className="text-[10px] text-slate-500 font-medium">16 al {defaultPresets[1].endDate.slice(8)} de {formatMonthSpanish(monthStr).split(' ')[0]}</p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedPeriodType('mensual')}
-              className={`px-3 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
-                selectedPeriodType === 'mensual'
-                  ? 'bg-blue-50/90 border-blue-500 ring-2 ring-blue-500/20 shadow-xs'
-                  : 'bg-white border-slate-200 hover:border-slate-300'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className={`text-xs font-black uppercase ${
-                  selectedPeriodType === 'mensual' ? 'text-blue-800' : 'text-slate-700'
-                }`}>
-                  Mes Completo
-                </span>
-                {selectedPeriodType === 'mensual' && <Check className="w-3.5 h-3.5 text-blue-600" />}
-              </div>
-              <p className="text-[10px] text-slate-500 font-medium">{defaultPresets[2].daysCount} días calendario</p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedPeriodType('custom')}
-              className={`px-3 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
-                selectedPeriodType === 'custom'
-                  ? 'bg-amber-50/90 border-amber-500 ring-2 ring-amber-500/20 shadow-xs'
-                  : 'bg-white border-slate-200 hover:border-slate-300'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className={`text-xs font-black uppercase ${
-                  selectedPeriodType === 'custom' ? 'text-amber-800' : 'text-slate-700'
-                }`}>
-                  Personalizado
-                </span>
-                {selectedPeriodType === 'custom' && <Check className="w-3.5 h-3.5 text-amber-600" />}
-              </div>
-              <p className="text-[10px] text-slate-500 font-medium">Rango en calendario</p>
-            </button>
-          </div>
-
-          {/* If Custom Date Range is selected, show calendar date pickers */}
           {selectedPeriodType === 'custom' && (
-            <div className="p-2.5 bg-amber-50/50 rounded-xl border border-amber-200 flex flex-wrap items-center gap-3 animate-in fade-in duration-150 text-xs">
+            <div className="pt-2 border-t border-slate-300 flex flex-wrap items-center gap-3 text-xs">
               <div className="flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-amber-600" />
-                <span className="font-bold text-amber-900">Desde:</span>
+                <Calendar className="w-3.5 h-3.5 text-blue-600" />
+                <span className="font-semibold text-slate-700">Desde:</span>
                 <input
                   type="date"
                   value={customStart}
-                  onChange={(e) => handleSetCustom15Days(e.target.value)}
-                  className="px-2 py-0.5 bg-white border border-amber-300 rounded-lg font-bold text-slate-800"
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setCustomStart(val);
+                    if (val && customEnd && val > customEnd) {
+                      setCustomEnd(val);
+                    }
+                  }}
+                  className="h-8 px-2 bg-white border border-slate-300 rounded-lg font-mono font-bold text-slate-800"
                 />
               </div>
-
               <div className="flex items-center gap-1.5">
-                <span className="font-bold text-amber-900">Hasta:</span>
+                <span className="font-semibold text-slate-700">Hasta:</span>
                 <input
                   type="date"
                   value={customEnd}
                   onChange={(e) => setCustomEnd(e.target.value)}
-                  className="px-2 py-0.5 bg-white border border-amber-300 rounded-lg font-bold text-slate-800"
+                  className="h-8 px-2 bg-white border border-slate-300 rounded-lg font-mono font-bold text-slate-800"
                 />
               </div>
-
               <button
                 type="button"
                 onClick={() => handleSetCustom15Days(customStart)}
-                className="px-2.5 py-0.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg shadow-2xs transition-colors cursor-pointer"
+                className="h-8 px-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors cursor-pointer"
               >
                 15 días exactos
               </button>
-
-              <span className="text-[11px] text-amber-700 font-semibold">
-                ({periodDays.length} días)
+              <span className="text-slate-500 font-medium tabular-nums">
+                {periodDays.length} {periodDays.length === 1 ? 'día' : 'días'}
               </span>
             </div>
           )}
-
-          {/* Active Period Alert Banner */}
-          <div className="flex items-center justify-between px-3 py-1.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span className="font-bold text-slate-700">
-                Liquidando actualmente:
-              </span>
-              <span className="font-black text-slate-900 bg-white px-2.5 py-0.5 rounded-md border border-slate-200">
-                {currentPeriodConfig.label}
-              </span>
-              <span className="text-slate-500">
-                ({periodDays.length} días en cómputo)
-              </span>
-            </div>
-          </div>
         </div>
 
-        {/* Global Stats Grid for Current Period */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6 pt-5 border-t border-slate-100">
-          <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200/70">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Horas Período ({currentPeriodConfig.shortLabel})
-            </span>
-            <div className="flex items-baseline gap-2 mt-1.5">
-              <span className="text-2xl font-black text-slate-900">
-                {teamTotalHours.toFixed(2)} h
-              </span>
-              <span className="text-xs text-slate-500 font-semibold">
-                ({formatHoursReadable(teamTotalHours)})
-              </span>
-            </div>
-          </div>
-
-          <div className="bg-blue-50/60 p-4 rounded-xl border border-blue-100">
-            <span className="text-xs font-semibold text-blue-700 uppercase tracking-wider">
-              Monto a Pagar en este Período
-            </span>
-            <div className="flex items-baseline gap-1 mt-1.5">
-              <span className="text-2xl font-black text-blue-900">
-                {formatCurrencyWithSymbol(teamTotalPayroll, currency.symbol, currency.code)}
-              </span>
-            </div>
-          </div>
-
-          <div className="bg-emerald-50/60 p-4 rounded-xl border border-emerald-100">
-            <span className="text-xs font-semibold text-emerald-800 uppercase tracking-wider">
-              Estado de Pagos
-            </span>
-            <div className="flex items-center gap-2 mt-1.5">
-              <span className="text-2xl font-black text-emerald-900">
-                {teamPaidCount} / {displayedEmployees.length}
-              </span>
-              <span className="text-xs font-semibold text-emerald-700">
-                empleados liquidados en este período
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Employee Settlement Cards */}
-      <div className="space-y-4">
-        {displayedEmployees.length === 0 ? (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center">
-            <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-slate-400">
-              <DollarSign className="w-8 h-8" />
-            </div>
-            <h3 className="text-base font-bold text-slate-800">No hay empleados para este filtro</h3>
-            <p className="text-sm text-slate-500 max-w-md mx-auto mt-1">
-              Cambie el filtro de frecuencia o registre nuevos empleados en la pestaña "Empleados".
-            </p>
+        {/* 3. SINGLE UNIFIED SETTLEMENT TABLE FOR SELECTED EMPLOYEE */}
+        {!selectedEmployee || !selectedStats || !selectedAdj || !selectedEarnings || !selectedOvertime ? (
+          <div className="p-10 text-center text-slate-500 text-sm">
+            No hay empleados registrados todavía. Agrega un empleado en la pestaña &quot;Empleados&quot;.
           </div>
         ) : (
-          displayedEmployees.map(emp => {
-            const stats = getEmployeePeriodStats(emp.id);
-            const adj = getEmployeeAdjustment(emp.id);
-            const earnings = calculateEmployeePeriodEarnings(emp, stats.totalHours, stats.dailyItems);
-            const gross = earnings.gross;
-            const net = gross + (adj.bonusAmount || 0) - (adj.advanceAmount || 0) - stats.totalProductDeductions;
-            const isQuincenal = emp.paymentFrequency === 'quincenal';
-
-            return (
-              <div
-                key={`${emp.id}_${currentPeriodConfig.periodKey}`}
-                className={`bg-white rounded-2xl border transition-all ${
-                  adj.isPaid
-                    ? 'border-emerald-300 bg-emerald-50/15 shadow-sm'
-                    : 'border-slate-200 shadow-sm hover:border-slate-300'
-                } p-4 sm:p-6`}
-              >
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                  {/* Employee header and status */}
-                  <div className="flex items-start justify-between lg:w-60 xl:w-68 shrink-0">
-                    <div className="flex items-start space-x-3.5">
-                      <div className={`w-12 h-12 rounded-2xl ${emp.color || 'bg-blue-600'} text-white font-bold flex items-center justify-center text-sm shadow-sm shrink-0 mt-0.5`}>
-                        {emp.name.split(' ').map(n => n[0]).slice(0, 2).join('')}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-base font-bold text-slate-900 leading-tight">
-                            {emp.name}
-                          </h3>
-                        </div>
-                        <p className="text-xs text-slate-500 font-medium mt-0.5">
-                          {emp.role}
-                        </p>
-
-                        {/* Phone indicator */}
-                        <div className="mt-1">
-                          {emp.phone ? (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenWhatsAppModal(emp)}
-                              title="Enviar liquidación a este número por WhatsApp"
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded-md border border-emerald-200/80 transition-colors cursor-pointer"
-                            >
-                              <Phone className="w-3 h-3 text-emerald-600" />
-                              <span>{emp.phone}</span>
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenWhatsAppModal(emp)}
-                              title="Asignar celular para enviar por WhatsApp"
-                              className="inline-flex items-center gap-1 text-[10px] text-slate-400 hover:text-slate-600 italic transition-colors cursor-pointer"
-                            >
-                              <Phone className="w-2.5 h-2.5" />
-                              <span>Sin celular (clic para asignar)</span>
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Frequency tag */}
-                        <div className="mt-1">
-                          <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
-                            isQuincenal 
-                              ? 'bg-purple-100 text-purple-800' 
-                              : 'bg-blue-100 text-blue-800'
-                          }`}>
-                            {isQuincenal ? 'Pago Quincenal (15 días)' : 'Pago Mensual (30 días)'}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 mt-2">
-                          <span className="inline-flex items-center text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/60">
-                            {stats.daysWorked} días trab.
-                          </span>
-                          
-                          {/* Status Toggle Button for this period */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onUpdateAdjustment({
-                                ...adj,
-                                periodKey: currentPeriodConfig.periodKey,
-                                startDate: currentPeriodConfig.startDate,
-                                endDate: currentPeriodConfig.endDate,
-                                isPaid: !adj.isPaid,
-                                paidAt: !adj.isPaid ? new Date().toISOString() : undefined
-                              });
-                            }}
-                            title={adj.isPaid ? 'Marcar como pendiente este período' : 'Marcar período como pagado'}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold border transition-colors cursor-pointer ${
-                              adj.isPaid
-                                ? 'bg-emerald-100 border-emerald-300 text-emerald-800 hover:bg-emerald-200'
-                                : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
-                            }`}
-                          >
-                            {adj.isPaid ? (
-                              <>
-                                <CheckCircle2 className="w-3 h-3 text-emerald-700 shrink-0" />
-                                <span>Pagado</span>
-                              </>
-                            ) : (
-                              <>
-                                <Circle className="w-3 h-3 text-slate-400 shrink-0" />
-                                <span>Pendiente</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Calculation Fields: Hours in Period, Rate/Proportional Base, Advances, Bonuses */}
-                  <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-4 bg-slate-50/90 p-4 rounded-xl border border-slate-200/80">
-                    {/* 1. Hours in Period */}
-                    <div className="flex flex-col justify-between">
-                      <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                        1. Horas Período
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="bg-slate-100 border-b border-slate-400 text-slate-700 font-bold text-xs">
+                    <th className="py-2.5 px-4 whitespace-nowrap">Concepto</th>
+                    <th className="py-2.5 px-4 whitespace-nowrap">Detalle / Cantidad</th>
+                    <th className="py-2.5 px-4 text-right whitespace-nowrap">Tarifa / Monto</th>
+                    <th className="py-2.5 px-4 text-right whitespace-nowrap">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-300">
+                  {/* 1. Horas trabajadas y Precio/Hora */}
+                  <tr className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
+                      1. Horas Trabajadas
+                    </td>
+                    <td className="py-3 px-4 text-slate-700">
+                      <span className="font-mono font-bold tabular-nums text-blue-700">
+                        {selectedStats.totalHours.toFixed(2)} h
                       </span>
-                      <div className="my-1">
-                        <span className="text-base font-extrabold text-blue-700">
-                          {stats.totalHours.toFixed(2)} h
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-slate-400 font-medium truncate">
-                        {formatHoursReadable(stats.totalHours)}
+                      <span className="text-slate-400 mx-1.5">·</span>
+                      <span className="text-xs text-slate-600">
+                        {formatHoursReadable(selectedStats.totalHours)}
                       </span>
-                    </div>
-
-                    {/* 2. Rate / Proportional Calculation */}
-                    <div className="flex flex-col justify-between">
-                      <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                        2. Precio / Hora
+                      <span className="text-slate-400 mx-1.5">·</span>
+                      <span className="text-xs text-slate-600 tabular-nums">
+                        {selectedStats.daysWorked} {selectedStats.daysWorked === 1 ? 'día trabajado' : 'días trabajados'}
                       </span>
-                      <div className="relative my-1">
-                        <span className="absolute left-2.5 top-1.5 text-xs text-slate-500 font-bold pointer-events-none">
-                          {currency.symbol}
-                        </span>
-                        <input
-                          type="number"
-                          step="any"
-                          min="0"
-                          value={emp.hourlyRate || ''}
-                          onKeyDown={handleEnterNavigation}
-                          onChange={(e) => {
-                            const val = parseFloat(e.target.value);
-                            onUpdateEmployeeRate(emp.id, isNaN(val) ? 0 : val);
-                          }}
-                          className="settlement-input w-full pl-7 pr-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                        />
-                      </div>
-                      <span className="text-[11px] text-slate-500 font-semibold truncate" title={earnings.detail}>
-                        Bruto: {formatCurrencyWithSymbol(gross, currency.symbol, currency.code)}
-                      </span>
-                      {earnings.hasMultipleRates && (
-                        <span className="text-[10px] text-amber-700 font-bold block truncate mt-0.5 bg-amber-50 px-1 py-0.5 rounded border border-amber-200" title={earnings.detail}>
-                          ⚡ {earnings.detail}
-                        </span>
+                      {selectedEarnings.hasMultipleRates && (
+                        <div className="text-[11px] text-blue-700 font-semibold mt-0.5">
+                          Tarifas aplicadas: {selectedEarnings.detail}
+                        </div>
                       )}
-                    </div>
-
-                    {/* 3. Advances for this period */}
-                    <div className="flex flex-col justify-between">
-                      <span className="text-[11px] font-bold text-red-600 uppercase tracking-wider">
-                        3. Adelantos (-)
-                      </span>
-                      <div className="relative my-1">
-                        <span className="absolute left-2.5 top-1.5 text-xs text-red-500 font-bold pointer-events-none">
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center justify-end relative w-36">
+                        <span className="absolute left-2.5 text-xs text-slate-500 font-bold pointer-events-none">
                           {currency.symbol}
                         </span>
                         <input
                           type="number"
                           step="any"
                           min="0"
-                          value={adj.advanceAmount || ''}
+                          value={selectedEmployee.hourlyRate || ''}
                           onKeyDown={handleEnterNavigation}
                           onChange={(e) => {
                             const val = parseFloat(e.target.value);
-                            onUpdateAdjustment({
-                              ...adj,
-                              periodKey: currentPeriodConfig.periodKey,
-                              startDate: currentPeriodConfig.startDate,
-                              endDate: currentPeriodConfig.endDate,
-                              advanceAmount: isNaN(val) ? 0 : val
-                            });
+                            onUpdateEmployeeRate(selectedEmployee.id, isNaN(val) ? 0 : val);
                           }}
-                          placeholder="0"
-                          className="settlement-input w-full pl-7 pr-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-red-700 focus:ring-2 focus:ring-red-500 focus:outline-none"
+                          aria-label="Precio por hora"
+                          className="settlement-input w-full h-8 pl-7 pr-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold tabular-nums text-right text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                         />
                       </div>
-                      <span className="text-[11px] text-slate-400 font-medium truncate">
-                        Resta a este período
-                      </span>
-                    </div>
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-slate-900 whitespace-nowrap">
+                      {formatCurrencyWithSymbol(selectedGross, currency.symbol, currency.code)}
+                    </td>
+                  </tr>
 
-                    {/* 4. Bonuses for this period */}
-                    <div className="flex flex-col justify-between">
-                      <span className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">
-                        4. Bonos (+)
-                      </span>
-                      <div className="relative my-1">
-                        <span className="absolute left-2.5 top-1.5 text-xs text-emerald-600 font-bold pointer-events-none">
+                  {/* 2. Bono Horas Extra Automático (si está configurado o tiene horas extra) */}
+                  {(selectedOvertime.bonusAmount > 0 ||
+                    (selectedEmployee.normalHoursPerDay && selectedEmployee.overtimeBonusRate)) && (
+                    <tr className="bg-blue-50/40 hover:bg-blue-50/70 transition-colors">
+                      <td className="py-3 px-4 font-bold text-blue-900 whitespace-nowrap">
+                        2. Bono Horas Extra (+)
+                      </td>
+                      <td className="py-3 px-4 text-blue-900 text-xs">
+                        {selectedOvertime.extraHours > 0 ? (
+                          <>
+                            <span className="font-mono font-bold tabular-nums">
+                              +{selectedOvertime.extraHours.toFixed(2)} h extra
+                            </span>
+                            <span className="text-blue-600 mx-1.5">·</span>
+                            <span>
+                              &gt;{selectedOvertime.normalHoursPerDay} h normales/día ({selectedOvertime.overtimeDaysCount}{' '}
+                              {selectedOvertime.overtimeDaysCount === 1 ? 'día' : 'días'})
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-slate-500">
+                            Configurado (&gt;{selectedEmployee.normalHoursPerDay} h/día) · Sin horas extra en este período
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums text-blue-800 whitespace-nowrap text-xs">
+                        {formatCurrencyWithSymbol(selectedOvertime.overtimeBonusRate, currency.symbol, currency.code)} / h
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-blue-800 whitespace-nowrap">
+                        +{formatCurrencyWithSymbol(selectedOvertime.bonusAmount, currency.symbol, currency.code)}
+                      </td>
+                    </tr>
+                  )}
+
+                  {/* 3. Bonos Manuales (+) */}
+                  <tr className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-3 px-4 font-bold text-emerald-700 whitespace-nowrap">
+                      3. Bonos Manuales (+)
+                    </td>
+                    <td className="py-3 px-4 text-xs text-slate-500">
+                      Premios o bonificaciones adicionales del período
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center justify-end relative w-36">
+                        <span className="absolute left-2.5 text-xs text-emerald-600 font-bold pointer-events-none">
                           {currency.symbol}
                         </span>
                         <input
                           type="number"
                           step="any"
                           min="0"
-                          value={adj.bonusAmount || ''}
+                          value={selectedAdj.bonusAmount || ''}
                           onKeyDown={handleEnterNavigation}
                           onChange={(e) => {
                             const val = parseFloat(e.target.value);
                             onUpdateAdjustment({
-                              ...adj,
+                              ...selectedAdj,
                               periodKey: currentPeriodConfig.periodKey,
                               startDate: currentPeriodConfig.startDate,
                               endDate: currentPeriodConfig.endDate,
@@ -1066,125 +1140,295 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                             });
                           }}
                           placeholder="0"
-                          className="settlement-input w-full pl-7 pr-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-emerald-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                          aria-label="Bonos manuales"
+                          className="settlement-input w-full h-8 pl-7 pr-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold tabular-nums text-right text-emerald-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                         />
                       </div>
-                      <span className="text-[11px] text-slate-400 font-medium truncate">
-                        Suma a este período
-                      </span>
-                    </div>
-                  </div>
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-emerald-700 whitespace-nowrap">
+                      +{formatCurrencyWithSymbol(selectedAdj.bonusAmount || 0, currency.symbol, currency.code)}
+                    </td>
+                  </tr>
 
-                  {/* NET PAY & Actions (Receipt + WhatsApp) */}
-                  <div className="flex lg:flex-col items-center lg:items-end justify-between border-t lg:border-t-0 pt-3.5 lg:pt-0 border-slate-100 lg:w-52 xl:w-60 shrink-0 gap-2">
-                    <div className="text-left lg:text-right">
-                      <span className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                        Arreglo a Pagar
-                      </span>
-                      <div className="text-2xl font-black text-blue-900 tracking-tight mt-0.5">
-                        {formatCurrencyWithSymbol(Math.max(0, net), currency.symbol, currency.code)}
+                  {/* 4. Adelantos (-) */}
+                  <tr className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">
+                      4. Adelantos (-)
+                    </td>
+                    <td className="py-3 px-4 text-xs text-slate-500">
+                      Adelantos o retiros en efectivo a descontar
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center justify-end relative w-36">
+                        <span className="absolute left-2.5 text-xs text-slate-500 font-bold pointer-events-none">
+                          {currency.symbol}
+                        </span>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={selectedAdj.advanceAmount || ''}
+                          onKeyDown={handleEnterNavigation}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            onUpdateAdjustment({
+                              ...selectedAdj,
+                              periodKey: currentPeriodConfig.periodKey,
+                              startDate: currentPeriodConfig.startDate,
+                              endDate: currentPeriodConfig.endDate,
+                              advanceAmount: isNaN(val) ? 0 : val
+                            });
+                          }}
+                          placeholder="0"
+                          aria-label="Adelantos"
+                          className="settlement-input w-full h-8 pl-7 pr-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold tabular-nums text-right text-slate-900 focus:ring-2 focus:ring-slate-500 focus:outline-none"
+                        />
                       </div>
-                      {stats.totalProductDeductions > 0 && (
-                        <div className="mt-1 text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                          <span>Descuento Productos: -{formatCurrencyWithSymbol(stats.totalProductDeductions, currency.symbol, currency.code)}</span>
-                          <span className="text-[9px] text-rose-500 font-semibold block">({stats.productDeductionsList.length} {stats.productDeductionsList.length === 1 ? 'producto' : 'productos'})</span>
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-slate-800 whitespace-nowrap">
+                      -{formatCurrencyWithSymbol(selectedAdj.advanceAmount || 0, currency.symbol, currency.code)}
+                    </td>
+                  </tr>
+
+                  {/* 5. Retiro de Productos (-) */}
+                  {selectedStats.totalProductDeductions > 0 && (
+                    <tr className="bg-slate-100/70 hover:bg-slate-100 transition-colors">
+                      <td className="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">
+                        5. Retiro de Productos (-)
+                      </td>
+                      <td className="py-3 px-4 text-xs text-slate-700" colSpan={2}>
+                        <div className="flex flex-wrap gap-x-3 gap-y-1">
+                          {selectedStats.productDeductionsList.map((item, idx) => (
+                            <span key={idx} className="tabular-nums">
+                              {formatDateShortSpanish(item.dateStr)}: <strong>{item.description}</strong> (-
+                              {formatCurrencyWithSymbol(item.amount, currency.symbol, currency.code)})
+                            </span>
+                          ))}
                         </div>
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-slate-900 whitespace-nowrap">
+                        -{formatCurrencyWithSymbol(selectedStats.totalProductDeductions, currency.symbol, currency.code)}
+                      </td>
+                    </tr>
+                  )}
+
+                  {/* 6. Detalle de Días Pagados y Pendientes (visible en rango personalizado o cuando hay días ya pagados) */}
+                  {(selectedPeriodType === 'custom' || paidDaysList.length > 0) && periodDayStatuses.length > 0 && (
+                    <tr className="bg-slate-50/70">
+                      <td className="py-3 px-4 font-bold text-slate-700 align-top whitespace-nowrap">
+                        Estado por Día
+                      </td>
+                      <td className="py-3 px-4" colSpan={3}>
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 text-xs">
+                          <div className="flex flex-wrap items-center gap-3 tabular-nums">
+                            <span className="font-bold text-emerald-700">
+                              ✓ Pagados: {paidDaysList.length} {paidDaysList.length === 1 ? 'día' : 'días'} ({paidHoursTotal.toFixed(2)} h)
+                            </span>
+                            <span className="text-slate-300" aria-hidden="true">|</span>
+                            <span className="font-bold text-slate-700">
+                              ⏳ Pendientes: {pendingDaysList.length} {pendingDaysList.length === 1 ? 'día' : 'días'} ({pendingHoursTotal.toFixed(2)} h)
+                            </span>
+                          </div>
+
+                          {paidDaysList.length > 0 && pendingDaysList.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedPeriodType('custom');
+                                setCustomStart(pendingDaysList[0].dateStr);
+                                setCustomEnd(pendingDaysList[pendingDaysList.length - 1].dateStr);
+                              }}
+                              className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              Filtrar solo días pendientes ({formatDateShortSpanish(pendingDaysList[0].dateStr)} - {formatDateShortSpanish(pendingDaysList[pendingDaysList.length - 1].dateStr)})
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-1.5">
+                          {periodDayStatuses.map(day => (
+                            <div
+                              key={day.dateStr}
+                              className={`px-2 py-1.5 rounded-lg border text-[11px] flex items-center justify-between gap-1.5 ${
+                                day.isPaid
+                                  ? 'bg-emerald-50/90 border-emerald-200 text-emerald-900'
+                                  : 'bg-white border-slate-300 text-slate-700'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="font-semibold truncate">
+                                  {day.dateStr.slice(8, 10)}/{day.dateStr.slice(5, 7)}
+                                  {day.hours > 0 ? (
+                                    <span className="font-mono text-slate-500 ml-1 tabular-nums">
+                                      ({day.hours.toFixed(1)}h)
+                                    </span>
+                                  ) : null}
+                                </div>
+                                {day.receiptNumber && (
+                                  <div className="text-[10px] font-mono text-emerald-700 truncate">
+                                    {day.receiptNumber}
+                                  </div>
+                                )}
+                              </div>
+                              <span
+                                className={`font-bold shrink-0 ${
+                                  day.isPaid ? 'text-emerald-700' : 'text-slate-600'
+                                }`}
+                              >
+                                {day.isPaid ? 'Pagado' : 'Pend.'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+
+                  {/* 7. Nota / Observación */}
+                  <tr className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-2.5 px-4 font-semibold text-slate-600 whitespace-nowrap">
+                      Observación
+                    </td>
+                    <td className="py-2.5 px-4" colSpan={3}>
+                      <input
+                        type="text"
+                        value={selectedAdj.notes || ''}
+                        onKeyDown={handleEnterNavigation}
+                        onChange={(e) => {
+                          onUpdateAdjustment({
+                            ...selectedAdj,
+                            periodKey: currentPeriodConfig.periodKey,
+                            startDate: currentPeriodConfig.startDate,
+                            endDate: currentPeriodConfig.endDate,
+                            notes: e.target.value
+                          });
+                        }}
+                        placeholder={`Observación opcional para ${currentPeriodConfig.shortLabel}...`}
+                        className="settlement-input w-full h-8 px-2.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+
+                <tfoot>
+                  <tr className="bg-slate-100 border-t-2 border-slate-300">
+                    <td className="py-3.5 px-4 font-extrabold text-slate-900 uppercase text-xs tracking-wider" colSpan={2}>
+                      Total Neto a Pagar ({currentPeriodConfig.shortLabel})
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      {paymentStatusMode === 'paid' ? (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-800 whitespace-nowrap select-none">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                          <span>Pagado</span>
+                        </span>
+                      ) : paymentStatusMode === 'partial' ? (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border bg-blue-50 border-blue-200 text-blue-800 whitespace-nowrap tabular-nums select-none">
+                          <Clock className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+                          <span>
+                            {paidDaysList.length} Pagados · {pendingDaysList.length} Pendientes
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border bg-white border-slate-300 text-slate-700 whitespace-nowrap select-none">
+                          <Circle className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <span>Pendiente</span>
+                        </span>
                       )}
-                    </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono text-lg sm:text-xl font-black tabular-nums text-blue-900 whitespace-nowrap">
+                      {formatCurrencyWithSymbol(Math.max(0, selectedNet), currency.symbol, currency.code)}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
 
-                    <div className="flex flex-col gap-2 w-full lg:w-full mt-0 lg:mt-2">
-                      {/* Quick language toggle for this receipt / WhatsApp */}
-                      <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 w-full px-0.5">
-                        <span className="flex items-center gap-1 text-slate-600">
-                          <Globe className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Idioma:</span>
-                        </span>
-                        <div className="inline-flex rounded-lg p-0.5 bg-slate-100 border border-slate-200">
-                          <button
-                            type="button"
-                            onClick={() => handleSetReceiptLanguage('es')}
-                            title="Recibo y WhatsApp en Español"
-                            className={`px-2 py-0.5 rounded text-[10px] font-extrabold transition-all cursor-pointer ${
-                              receiptLanguage === 'es'
-                                ? 'bg-blue-600 text-white shadow-2xs'
-                                : 'text-slate-600 hover:text-slate-900'
-                            }`}
-                          >
-                            🇪🇸 Español
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSetReceiptLanguage('de')}
-                            title="Beleg und WhatsApp auf Deutsch"
-                            className={`px-2 py-0.5 rounded text-[10px] font-extrabold transition-all cursor-pointer ${
-                              receiptLanguage === 'de'
-                                ? 'bg-emerald-600 text-white shadow-2xs'
-                                : 'text-slate-600 hover:text-slate-900'
-                            }`}
-                          >
-                            🇩🇪 Alemán
-                          </button>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setSelectedReceiptEmp(emp)}
-                        className="flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer w-full"
-                      >
-                        <FileText className="w-3.5 h-3.5" />
-                        <span>{receiptLanguage === 'de' ? 'Beleg anzeigen / Drucken' : 'Ver Recibo / Imprimir'}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleOpenWhatsAppModal(emp)}
-                        className="flex items-center justify-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer w-full"
-                        title={emp.phone ? `Enviar liquidación a ${emp.phone}` : 'Enviar liquidación por WhatsApp'}
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        <span>
-                          {receiptLanguage === 'de' 
-                            ? 'WhatsApp senden (🇩🇪 Alemán)' 
-                            : 'Enviar por WhatsApp (🇪🇸 Español)'}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
+            {/* Bottom Actions Row */}
+            <div className="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-300 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                <div className="flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-slate-400" />
+                  {selectedEmployee.phone ? (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenWhatsAppModal(selectedEmployee)}
+                      className="font-semibold text-emerald-700 hover:underline cursor-pointer"
+                    >
+                      {selectedEmployee.phone}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenWhatsAppModal(selectedEmployee)}
+                      className="text-slate-500 hover:text-slate-700 underline cursor-pointer"
+                    >
+                      Asignar celular para WhatsApp
+                    </button>
+                  )}
                 </div>
 
-                {/* Optional Settlement Note */}
-                <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center gap-2">
-                  <span className="text-xs text-slate-400 font-semibold shrink-0">Nota de este período:</span>
-                  <input
-                    type="text"
-                    value={adj.notes || ''}
-                    onKeyDown={handleEnterNavigation}
-                    onChange={(e) => {
-                      onUpdateAdjustment({
-                        ...adj,
-                        periodKey: currentPeriodConfig.periodKey,
-                        startDate: currentPeriodConfig.startDate,
-                        endDate: currentPeriodConfig.endDate,
-                        notes: e.target.value
-                      });
-                    }}
-                    placeholder={`Observación opcional para ${currentPeriodConfig.shortLabel}...`}
-                    className="settlement-input flex-1 text-xs text-slate-600 placeholder:text-slate-400 bg-transparent focus:outline-none"
-                  />
-                </div>
+                {existingReceiptsForPeriod.length > 0 && (
+                  <>
+                    <span className="text-slate-300" aria-hidden="true">|</span>
+                    <button
+                      type="button"
+                      onClick={onGoToReceipts}
+                      className="font-semibold text-blue-700 hover:underline cursor-pointer flex items-center gap-1"
+                    >
+                      <Receipt className="w-3.5 h-3.5" />
+                      <span>
+                        {existingReceiptsForPeriod.length}{' '}
+                        {existingReceiptsForPeriod.length === 1 ? 'recibo guardado en este período' : 'recibos guardados en este período'}
+                      </span>
+                    </button>
+                  </>
+                )}
               </div>
-            );
-          })
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleOpenPayReceiptModal}
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Receipt className="w-3.5 h-3.5" />
+                  <span>Hacer Recibo / Registrar Pago</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedReceiptEmp(selectedEmployee)}
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>{receiptLanguage === 'de' ? 'Beleg anzeigen / Drucken' : 'Ver Recibo / Imprimir'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleOpenWhatsAppModal(selectedEmployee)}
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  title={selectedEmployee.phone ? `Enviar liquidación a ${selectedEmployee.phone}` : 'Enviar liquidación por WhatsApp'}
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>
+                    {receiptLanguage === 'de'
+                      ? 'WhatsApp senden (🇩🇪)'
+                      : 'Enviar por WhatsApp (🇪🇸)'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
 
       {/* Printable Receipt Modal */}
       {selectedReceiptEmp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto print:p-0 print:bg-white print:fixed print:inset-0">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 sm:p-8 border border-slate-200 relative animate-in fade-in zoom-in-95 duration-150 print:shadow-none print:border-none print:max-w-none print:w-full print:rounded-none">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 sm:p-8 border border-slate-300 relative animate-in fade-in zoom-in-95 duration-150 print:shadow-none print:border-none print:max-w-none print:w-full print:rounded-none">
             {/* Modal Top actions (hidden on print) */}
-            <div className="flex flex-wrap items-center justify-between border-b border-slate-200 pb-4 mb-6 gap-3 print:hidden">
+            <div className="flex flex-wrap items-center justify-between border-b border-slate-300 pb-4 mb-6 gap-3 print:hidden">
               <div className="flex items-center gap-3">
                 <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
                   <FileText className="w-5 h-5 text-blue-600" />
@@ -1196,7 +1440,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                 </h3>
 
                 {/* Quick language toggle */}
-                <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-300">
                   <button
                     type="button"
                     onClick={() => handleSetReceiptLanguage('es')}
@@ -1255,21 +1499,28 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
             {/* RECEIPT CONTENT (This prints cleanly) */}
             <div className="space-y-6">
               {/* Receipt Header */}
-              <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4">
-                <div>
-                  <h1 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight">
-                    {receiptLanguage === 'de'
-                      ? 'LOHN- UND STUNDENABRECHNUNG'
-                      : 'LIQUIDACIÓN Y ARREGLO DE HORAS'}
-                  </h1>
-                  <p className="text-xs font-semibold text-slate-600 mt-0.5">
-                    {receiptLanguage === 'de' ? 'Abrechnungszeitraum: ' : 'Período: '}
-                    <span className="text-slate-900 font-bold">
+              <div className="flex items-center justify-between gap-4 border-b-2 border-slate-900 pb-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <img
+                    src="/assets/aistudio/WhatsApp_Image_2026-05-18_at_16.41.36_db172496.jpeg"
+                    alt="Logo de la Empresa"
+                    className="h-12 sm:h-14 w-auto object-contain shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <h1 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight">
                       {receiptLanguage === 'de'
-                        ? getGermanPeriodLabel(currentPeriodConfig, monthStr)
-                        : currentPeriodConfig.label}
-                    </span>
-                  </p>
+                        ? 'LOHN- UND STUNDENABRECHNUNG'
+                        : 'LIQUIDACIÓN Y ARREGLO DE HORAS'}
+                    </h1>
+                    <p className="text-xs font-semibold text-slate-600 mt-0.5">
+                      {receiptLanguage === 'de' ? 'Abrechnungszeitraum: ' : 'Período: '}
+                      <span className="text-slate-900 font-bold">
+                        {receiptLanguage === 'de'
+                          ? getGermanPeriodLabel(currentPeriodConfig, monthStr)
+                          : currentPeriodConfig.label}
+                      </span>
+                    </p>
+                  </div>
                 </div>
                 <div className="text-right">
                   <span className="inline-block text-xs font-bold px-2.5 py-1 bg-slate-100 text-slate-800 rounded-lg border border-slate-300 uppercase">
@@ -1284,13 +1535,13 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
               </div>
 
               {/* Employee & Compensation Details box */}
-              <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+              <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-300 text-xs">
                 <div>
                   <span className="block text-[11px] font-bold uppercase text-slate-400">
                     {receiptLanguage === 'de' ? 'Mitarbeiterdaten' : 'Datos del Empleado'}
                   </span>
                   <p className="font-bold text-slate-900 text-sm mt-0.5">{selectedReceiptEmp.name}</p>
-                  <p className="text-indigo-700 font-semibold mt-0.5">
+                  <p className="text-blue-700 font-semibold mt-0.5">
                     {receiptLanguage === 'de'
                       ? `Zahlungsmodus: ${selectedReceiptEmp.paymentFrequency === 'quincenal' ? '14-tägig (Quincenal)' : 'Monatlich (Mensual)'}`
                       : `Modalidad: ${selectedReceiptEmp.paymentFrequency === 'quincenal' ? 'Quincenal (Cada 15 días)' : 'Mensual (Cada 30 días)'}`}
@@ -1327,8 +1578,9 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                 const stats = getEmployeePeriodStats(selectedReceiptEmp.id);
                 const adj = getEmployeeAdjustment(selectedReceiptEmp.id);
                 const earnings = calculateEmployeePeriodEarnings(selectedReceiptEmp, stats.totalHours, stats.dailyItems);
+                const overtime = calculateEmployeeOvertimeBonus(selectedReceiptEmp, stats.dailyItems);
                 const gross = earnings.gross;
-                const net = gross + (adj.bonusAmount || 0) - (adj.advanceAmount || 0) - (stats.totalProductDeductions || 0);
+                const net = gross + (adj.bonusAmount || 0) + overtime.bonusAmount - (adj.advanceAmount || 0) - (stats.totalProductDeductions || 0);
 
                 return (
                   <div className="space-y-4">
@@ -1349,7 +1601,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-200">
+                      <tbody className="divide-y divide-slate-300">
                         <tr>
                           <td className="py-2.5 px-3 font-semibold text-slate-900">
                             {receiptLanguage === 'de'
@@ -1365,7 +1617,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                           </td>
                           <td className="py-2.5 px-3 text-right text-slate-600">
                             {earnings.hasMultipleRates ? (
-                              <span className="text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 inline-block text-right">
+                              <span className="text-[10px] font-bold text-blue-800 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 inline-block text-right">
                                 {earnings.detail}
                               </span>
                             ) : (
@@ -1376,6 +1628,24 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                             {formatCurrencyWithSymbol(gross, currency.symbol, currency.code)}
                           </td>
                         </tr>
+                        {overtime.bonusAmount > 0 && (
+                          <tr className="bg-blue-50/70">
+                            <td className="py-2.5 px-3 font-semibold text-blue-900">
+                              {receiptLanguage === 'de'
+                                ? `(+) Überstunden-Bonus (>${overtime.normalHoursPerDay} Std./Tag)`
+                                : `(+) Bono Horas Extra (>${overtime.normalHoursPerDay} h/día)`}
+                            </td>
+                            <td className="py-2.5 px-3 text-center font-bold text-blue-800">
+                              {overtime.extraHours.toFixed(2)} h
+                            </td>
+                            <td className="py-2.5 px-3 text-right text-blue-700">
+                              {formatCurrencyWithSymbol(overtime.overtimeBonusRate, currency.symbol, currency.code)} / {receiptLanguage === 'de' ? 'Std.' : 'h'}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-bold text-blue-800">
+                              + {formatCurrencyWithSymbol(overtime.bonusAmount, currency.symbol, currency.code)}
+                            </td>
+                          </tr>
+                        )}
                         {(adj.bonusAmount || 0) > 0 && (
                           <tr className="bg-emerald-50/50">
                             <td className="py-2.5 px-3 font-semibold text-emerald-900" colSpan={3}>
@@ -1389,20 +1659,20 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                           </tr>
                         )}
                         {(adj.advanceAmount || 0) > 0 && (
-                          <tr className="bg-red-50/50">
-                            <td className="py-2.5 px-3 font-semibold text-red-900" colSpan={3}>
+                          <tr className="bg-slate-100/80">
+                            <td className="py-2.5 px-3 font-semibold text-slate-800" colSpan={3}>
                               {receiptLanguage === 'de'
                                 ? '(-) Vorschüsse / Abschlagszahlungen in diesem Zeitraum'
                                 : '(-) Adelantos o retiros a cuenta en este período'}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-bold text-red-700">
+                            <td className="py-2.5 px-3 text-right font-bold text-slate-900">
                               - {formatCurrencyWithSymbol(adj.advanceAmount || 0, currency.symbol, currency.code)}
                             </td>
                           </tr>
                         )}
                         {(stats.totalProductDeductions || 0) > 0 && (
-                          <tr className="bg-rose-50/60">
-                            <td className="py-2.5 px-3 font-semibold text-rose-900" colSpan={3}>
+                          <tr className="bg-slate-100">
+                            <td className="py-2.5 px-3 font-semibold text-slate-800" colSpan={3}>
                               <div>
                                 <span>
                                   {receiptLanguage === 'de'
@@ -1410,7 +1680,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                                     : '(-) Retiro de Productos / Descuentos de Carga Diaria'}
                                 </span>
                                 {stats.productDeductionsList.length > 0 && (
-                                  <div className="text-[10.5px] text-rose-700 font-normal mt-1 space-y-0.5 pl-2 border-l-2 border-rose-300">
+                                  <div className="text-[10.5px] text-slate-600 font-normal mt-1 space-y-0.5 pl-2 border-l-2 border-slate-300">
                                     {stats.productDeductionsList.map((item, idx) => (
                                       <div key={idx} className="flex justify-between max-w-xs">
                                         <span>• {item.description} ({formatDateShortSpanish(item.dateStr)}):</span>
@@ -1421,7 +1691,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                                 )}
                               </div>
                             </td>
-                            <td className="py-2.5 px-3 text-right font-bold text-rose-700 align-top">
+                            <td className="py-2.5 px-3 text-right font-bold text-slate-900 align-top">
                               - {formatCurrencyWithSymbol(stats.totalProductDeductions || 0, currency.symbol, currency.code)}
                             </td>
                           </tr>
@@ -1442,7 +1712,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                     </table>
 
                     {adj.notes && (
-                      <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs">
+                      <div className="bg-slate-50 p-3 rounded-lg border border-slate-300 text-xs">
                         <strong className="text-slate-800">
                           {receiptLanguage === 'de' ? 'Bemerkungen:' : 'Observaciones:'}
                         </strong>{' '}
@@ -1455,7 +1725,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
             </div>
 
             {/* Close button at bottom (hidden on print) */}
-            <div className="mt-8 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2 print:hidden">
+            <div className="mt-8 pt-4 border-t border-slate-300 flex flex-wrap items-center justify-end gap-2 print:hidden">
               <button
                 type="button"
                 onClick={() => setSelectedReceiptEmp(null)}
@@ -1487,10 +1757,12 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
       {/* WhatsApp Send Modal */}
       {whatsappModalEmp && (() => {
         const stats = getEmployeePeriodStats(whatsappModalEmp.id);
-        const adj = getEmployeeAdjustment(whatsappModalEmp.id);
+        const adjRaw = getEmployeeAdjustment(whatsappModalEmp.id);
+        const adj = whatsappModalEmp.id === selectedEmployee?.id ? { ...adjRaw, isPaid: paymentStatusMode === 'paid' } : adjRaw;
         const earnings = calculateEmployeePeriodEarnings(whatsappModalEmp, stats.totalHours, stats.dailyItems);
+        const overtime = calculateEmployeeOvertimeBonus(whatsappModalEmp, stats.dailyItems);
         const gross = earnings.gross;
-        const net = gross + (adj.bonusAmount || 0) - (adj.advanceAmount || 0);
+        const net = gross + (adj.bonusAmount || 0) + overtime.bonusAmount - (adj.advanceAmount || 0) - (stats.totalProductDeductions || 0);
         const germanPeriod = getGermanPeriodLabel(currentPeriodConfig, monthStr);
         const previewMsg = buildWhatsAppMessage(
           whatsappModalEmp,
@@ -1502,14 +1774,15 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
           currency,
           receiptLanguage,
           germanPeriod,
-          earnings.hasMultipleRates ? earnings.detail : undefined
+          earnings.hasMultipleRates ? earnings.detail : undefined,
+          overtime
         );
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 relative animate-in fade-in zoom-in-95 duration-150">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-300 relative animate-in fade-in zoom-in-95 duration-150">
               {/* Modal Top */}
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-4">
+              <div className="flex items-center justify-between border-b border-slate-300 pb-3.5 mb-4">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
                     <MessageCircle className="w-5 h-5" />
@@ -1534,13 +1807,13 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
 
               <div className="space-y-4">
                 {/* 1. Language Selector: Español vs Alemán (Prominent first step) */}
-                <div className="bg-gradient-to-r from-blue-50/80 via-slate-50 to-emerald-50/80 p-3.5 rounded-xl border-2 border-slate-200">
+                <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-300">
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                       <Globe className="w-4 h-4 text-emerald-600" />
                       <span>1. Elige el Idioma del Recibo / Belegsprache</span>
                     </label>
-                    <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-800 shadow-2xs">
+                    <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-white border border-slate-300 text-slate-800 shadow-2xs">
                       {receiptLanguage === 'es' ? '🇪🇸 Español activo' : '🇩🇪 Deutsch aktiv'}
                     </span>
                   </div>
@@ -1581,7 +1854,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                 </div>
 
                 {/* 2. Employee Phone Input */}
-                <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-300">
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     2. Número de Celular (WhatsApp)
                   </label>
@@ -1633,8 +1906,8 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                       )}
                     </button>
                   </div>
-                  <div className="bg-[#EFEAE2] p-3.5 rounded-xl border border-emerald-900/10 max-h-56 overflow-y-auto">
-                    <div className="bg-white rounded-lg p-3 shadow-xs border border-slate-200/60 text-xs font-mono text-slate-800 whitespace-pre-wrap leading-relaxed select-text">
+                  <div className="bg-slate-100 p-3.5 rounded-xl border border-slate-300 max-h-56 overflow-y-auto">
+                    <div className="bg-white rounded-lg p-3 shadow-xs border border-slate-300 text-xs font-mono text-slate-800 whitespace-pre-wrap leading-relaxed select-text">
                       {previewMsg}
                     </div>
                   </div>
@@ -1642,7 +1915,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
               </div>
 
               {/* Modal Actions */}
-              <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-end gap-2.5">
+              <div className="mt-5 pt-3.5 border-t border-slate-300 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setWhatsappModalEmp(null)}
@@ -1663,6 +1936,176 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
           </div>
         );
       })()}
+      {/* Modal: Registrar Pago y Guardar Recibo */}
+      {isPayReceiptModalOpen && selectedEmployee && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-300 relative">
+            <div className="flex items-center justify-between border-b border-slate-300 pb-3.5 mb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center">
+                  <Receipt className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 leading-tight">
+                    Hacer Recibo de Pago
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {selectedEmployee.name} · {currentPeriodConfig.shortLabel}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPayReceiptModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmSaveReceipt} className="space-y-4">
+              {/* Summary Strip */}
+              <div className="bg-slate-50 border border-slate-300 rounded-xl p-3 flex items-center justify-between text-xs">
+                <span className="font-semibold text-slate-600">Neto calculado del período:</span>
+                <span className="font-mono font-black text-base tabular-nums text-blue-900">
+                  {formatCurrencyWithSymbol(Math.max(0, selectedNet), currency.symbol, currency.code)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Payment Date */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Fecha de Pago
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={receiptPayDate}
+                    onChange={(e) => setReceiptPayDate(e.target.value)}
+                    className="w-full h-9 px-3 bg-white border border-slate-300 rounded-lg text-sm font-mono font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  />
+                </div>
+
+                {/* Paid Amount */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Monto Pagado ({currency.code})
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-2 text-sm text-slate-500 font-bold pointer-events-none">
+                      {currency.symbol}
+                    </span>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      required
+                      value={receiptPayAmount}
+                      onChange={(e) => setReceiptPayAmount(e.target.value)}
+                      className="w-full h-9 pl-8 pr-3 bg-white border border-slate-300 rounded-lg text-sm font-mono font-bold tabular-nums text-right text-emerald-800 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Payment Method */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  ¿Cómo se pagó? (Forma de Pago)
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: 'Efectivo', label: 'Efectivo', icon: <Banknote className="w-4 h-4 shrink-0" /> },
+                      { id: 'Transferencia Bancaria', label: 'Transferencia', icon: <Building2 className="w-4 h-4 shrink-0" /> },
+                      { id: 'Cheque', label: 'Cheque', icon: <CreditCard className="w-4 h-4 shrink-0" /> },
+                      { id: 'Giros / Billetera', label: 'Giros / Billetera', icon: <Wallet className="w-4 h-4 shrink-0" /> },
+                      { id: 'Otro', label: 'Otro', icon: <Receipt className="w-4 h-4 shrink-0" /> }
+                    ] as { id: PaymentMethod; label: string; icon: React.ReactNode }[]
+                  ).map(option => {
+                    const selected = receiptPayMethod === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setReceiptPayMethod(option.id)}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
+                          selected
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        {option.icon}
+                        <span className="truncate">{option.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Optional Reference / Comprobante */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Referencia / Comprobante (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={receiptPayReference}
+                  onChange={(e) => setReceiptPayReference(e.target.value)}
+                  placeholder="Ej: Banco Itaú · Transf. #84920, Cheque #410, Caja..."
+                  className="w-full h-9 px-3 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Optional Note */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Observación / Nota (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={receiptPayNotes}
+                  onChange={(e) => setReceiptPayNotes(e.target.value)}
+                  placeholder="Detalle adicional del pago..."
+                  className="w-full h-9 px-3 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Mark as Paid Checkbox */}
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  id="markPeriodPaidCheck"
+                  type="checkbox"
+                  checked={markPeriodAsPaid}
+                  onChange={(e) => setMarkPeriodAsPaid(e.target.checked)}
+                  className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                />
+                <label htmlFor="markPeriodPaidCheck" className="text-xs font-medium text-slate-700 cursor-pointer">
+                  Marcar este período como &quot;Pagado&quot; en Liquidación
+                </label>
+              </div>
+
+              <div className="pt-3 border-t border-slate-300 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsPayReceiptModalOpen(false)}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>Guardar Recibo de Pago</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

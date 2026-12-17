@@ -678,7 +678,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
         <div className="max-w-md w-full mx-auto my-auto py-8">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
             <div className="text-center space-y-2">
-              <div className="w-16 h-16 bg-gradient-to-tr from-blue-600 to-indigo-500 rounded-2xl flex items-center justify-center text-white mx-auto shadow-lg shadow-blue-500/20">
+              <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center text-white mx-auto shadow-lg shadow-blue-500/20">
                 <KeyRound className="w-8 h-8" />
               </div>
               <h2 className="text-xl font-black text-white tracking-tight">
@@ -690,8 +690,8 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
             </div>
 
             {activationError && (
-              <div className="p-3.5 bg-rose-950/60 border border-rose-800 text-rose-300 rounded-2xl text-xs font-semibold flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <div className="p-3.5 bg-slate-800 border border-slate-600 text-slate-100 rounded-2xl text-xs font-semibold flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-slate-300 shrink-0 mt-0.5" />
                 <span>{activationError}</span>
               </div>
             )}
@@ -881,7 +881,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
         {mobileTab === 'home' && (
           <div className="space-y-4">
             {/* Tarjeta de Bienvenida + Fecha + Estado de Hoy */}
-            <div className="bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-800 rounded-2xl p-4 shadow-lg">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[11px] font-semibold text-blue-400">Resumen de Hoy</p>
@@ -916,7 +916,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
             <section className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center">
                     <Clock className="w-4 h-4" />
                   </div>
                   <div>
@@ -924,7 +924,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                     <p className="text-[11px] text-slate-400">Jornada configurada por turno</p>
                   </div>
                 </div>
-                <span className="text-xs font-mono font-bold text-amber-300 tabular-nums">
+                <span className="text-xs font-mono font-bold text-blue-300 tabular-nums">
                   {habitualHoursPerDay.toFixed(1)} h/día
                 </span>
               </div>
@@ -932,7 +932,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 <div className="bg-slate-950/70 p-3 rounded-xl border border-slate-800 space-y-1">
                   <span className="text-[11px] text-slate-400 font-semibold flex items-center gap-1.5">
-                    <Sun className="w-3.5 h-3.5 text-amber-400" />
+                    <Sun className="w-3.5 h-3.5 text-blue-400" />
                     <span>Turno Mañana</span>
                   </span>
                   <p className="font-mono font-extrabold text-sm text-white tabular-nums">
@@ -942,7 +942,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
 
                 <div className="bg-slate-950/70 p-3 rounded-xl border border-slate-800 space-y-1">
                   <span className="text-[11px] text-slate-400 font-semibold flex items-center gap-1.5">
-                    <Moon className="w-3.5 h-3.5 text-indigo-400" />
+                    <Moon className="w-3.5 h-3.5 text-blue-400" />
                     <span>Turno Tarde</span>
                   </span>
                   <p className="font-mono font-extrabold text-sm text-white tabular-nums">
@@ -1037,7 +1037,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
             <section className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center">
                     <Umbrella className="w-4 h-4" />
                   </div>
                   <div>
@@ -1049,7 +1049,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowVacationModal(true)}
-                  className="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Solicitar</span>
@@ -1058,7 +1058,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
 
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
-                  <span className="text-lg font-mono font-black text-sky-400 tabular-nums">{availableVacationDays}</span>
+                  <span className="text-lg font-mono font-black text-blue-400 tabular-nums">{availableVacationDays}</span>
                   <span className="block text-[10px] text-slate-400 font-semibold">Disponibles</span>
                 </div>
                 <div className="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
@@ -1091,8 +1091,8 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                           vac.status === 'aprobada'
                             ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                             : vac.status === 'rechazada'
-                              ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                              : 'bg-amber-950 text-amber-300 border border-amber-800'
+                              ? 'bg-slate-800 text-slate-300 border border-slate-700'
+                              : 'bg-blue-950 text-blue-300 border border-blue-800'
                         }`}
                       >
                         {vac.status === 'aprobada' ? 'Aprobada' : vac.status === 'rechazada' ? 'Rechazada' : 'Pendiente'}
@@ -1115,8 +1115,8 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
         {mobileTab === 'clock' && (
           <div className="space-y-4">
             {/* Digital Clock Card */}
-            <div className="bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-800 rounded-3xl p-5 text-center shadow-xl relative overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-500" />
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 text-center shadow-xl relative overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-1 bg-blue-500" />
 
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
                 {formatDateFriendlySpanish(todayStr)}
@@ -1197,7 +1197,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80 space-y-1.5">
                   <span className="text-[10px] text-slate-400 font-bold flex items-center gap-1">
-                    <Sun className="w-3 h-3 text-amber-400" />
+                    <Sun className="w-3 h-3 text-blue-400" />
                     <span>Turno Mañana</span>
                   </span>
                   <div className="flex items-center justify-between font-mono font-bold text-slate-200 tabular-nums">
@@ -1205,7 +1205,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                       {todayRecord.entry1 || '--:--'}
                     </span>
                     <span className="text-slate-600">→</span>
-                    <span className={todayRecord.exit1 ? 'text-rose-400' : 'text-slate-600'}>
+                    <span className={todayRecord.exit1 ? 'text-slate-200' : 'text-slate-600'}>
                       {todayRecord.exit1 || '--:--'}
                     </span>
                   </div>
@@ -1213,7 +1213,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
 
                 <div className="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80 space-y-1.5">
                   <span className="text-[10px] text-slate-400 font-bold flex items-center gap-1">
-                    <Moon className="w-3 h-3 text-indigo-400" />
+                    <Moon className="w-3 h-3 text-blue-400" />
                     <span>Turno Tarde</span>
                   </span>
                   <div className="flex items-center justify-between font-mono font-bold text-slate-200 tabular-nums">
@@ -1221,7 +1221,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                       {todayRecord.entry2 || '--:--'}
                     </span>
                     <span className="text-slate-600">→</span>
-                    <span className={todayRecord.exit2 ? 'text-rose-400' : 'text-slate-600'}>
+                    <span className={todayRecord.exit2 ? 'text-slate-200' : 'text-slate-600'}>
                       {todayRecord.exit2 || '--:--'}
                     </span>
                   </div>
@@ -1270,7 +1270,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
               {/* Intermediate exits */}
               {todayRecord.intermediateExits && todayRecord.intermediateExits.length > 0 && (
                 <div className="pt-1.5 space-y-1">
-                  <span className="text-[10px] text-amber-400 font-bold flex items-center gap-1">
+                  <span className="text-[10px] text-blue-400 font-bold flex items-center gap-1">
                     <Coffee className="w-3 h-3" />
                     <span>Salidas Intermedias ({todayRecord.intermediateExits.length}):</span>
                   </span>
@@ -1280,7 +1280,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                         key={idx}
                         className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${
                           !item.returnTime
-                            ? 'bg-amber-950/80 border-amber-600 text-amber-300 font-bold'
+                            ? 'bg-blue-950/80 border-blue-500 text-blue-300 font-bold'
                             : 'bg-slate-950 border-slate-800 text-slate-400'
                         }`}
                       >
@@ -1330,8 +1330,8 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                   onClick={() => handleStartPunch('exit1')}
                   className={`p-3.5 rounded-2xl border text-left transition-all shadow-md flex flex-col justify-between cursor-pointer min-h-[84px] ${
                     todayRecord.exit1
-                      ? 'bg-rose-950/40 border-rose-800/80 text-rose-300'
-                      : 'bg-amber-600 hover:bg-amber-500 text-white border-amber-500'
+                      ? 'bg-slate-800 border-slate-600 text-slate-200'
+                      : 'bg-slate-700 hover:bg-slate-600 text-white border-slate-600'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -1346,7 +1346,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                       {todayRecord.exit1 || 'Marcar'}
                     </span>
                     {todayRecord.exit1 && (
-                      <span className="text-[10px] font-bold text-rose-300">Registrado</span>
+                      <span className="text-[10px] font-bold text-slate-300">Registrado</span>
                     )}
                   </div>
                 </button>
@@ -1384,8 +1384,8 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                   onClick={() => handleStartPunch('exit2')}
                   className={`p-3.5 rounded-2xl border text-left transition-all shadow-md flex flex-col justify-between cursor-pointer min-h-[84px] ${
                     todayRecord.exit2
-                      ? 'bg-rose-950/40 border-rose-800/80 text-rose-300'
-                      : 'bg-rose-600 hover:bg-rose-500 text-white border-rose-500'
+                      ? 'bg-slate-800 border-slate-600 text-slate-200'
+                      : 'bg-slate-700 hover:bg-slate-600 text-white border-slate-600'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -1400,21 +1400,21 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                       {todayRecord.exit2 || 'Marcar'}
                     </span>
                     {todayRecord.exit2 && (
-                      <span className="text-[10px] font-bold text-rose-300">Registrado</span>
+                      <span className="text-[10px] font-bold text-slate-300">Registrado</span>
                     )}
                   </div>
                 </button>
               </div>
 
               {/* Intermediate Exits */}
-              <div className="bg-slate-900 border border-amber-500/30 rounded-2xl p-3.5 space-y-2.5">
+              <div className="bg-slate-900 border border-blue-500/30 rounded-2xl p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-                    <Coffee className="w-4 h-4 text-amber-400" />
+                  <span className="text-xs font-bold text-blue-300 flex items-center gap-1.5">
+                    <Coffee className="w-4 h-4 text-blue-400" />
                     <span>Salida Intermedia</span>
                   </span>
                   {currentOpenExit && (
-                    <span className="text-[10px] font-bold text-amber-300">
+                    <span className="text-[10px] font-bold text-blue-300">
                       En curso desde {currentOpenExit.exitTime}
                     </span>
                   )}
@@ -1427,7 +1427,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                       setActivePunchType('intermediate_exit');
                       setActivePunchLabel('Salida Intermedia');
                     }}
-                    className="min-h-[44px] py-2.5 px-3 bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] py-2.5 px-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Camera className="w-3.5 h-3.5" />
                     <span>Marcar Salida</span>
@@ -1550,11 +1550,11 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className={`font-extrabold capitalize ${sun ? 'text-amber-400' : 'text-white'}`}>
+                        <span className={`font-extrabold capitalize ${sun ? 'text-blue-400' : 'text-white'}`}>
                           {formatDateShortSpanish(d)}
                         </span>
                         {rec?.isAbsent && (
-                          <span className="text-[10px] font-bold text-rose-400">Ausente</span>
+                          <span className="text-[10px] font-bold text-slate-300 bg-slate-800 px-1.5 py-0.5 rounded">Ausente</span>
                         )}
                       </div>
                       <span className={`font-mono font-black tabular-nums ${hrs > 0 ? 'text-emerald-400' : 'text-slate-600'}`}>
@@ -1664,7 +1664,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
             </div>
 
             {/* Overall Collected Banner */}
-            <div className="bg-gradient-to-br from-emerald-950/60 to-slate-900 border border-emerald-800/60 rounded-2xl p-4 space-y-1">
+            <div className="bg-emerald-950/40 border border-emerald-800/60 rounded-2xl p-4 space-y-1">
               <span className="text-[11px] text-emerald-300 font-semibold">Total acumulado ya cobrado</span>
               <div className="text-2xl font-mono font-black text-emerald-400 tabular-nums">
                 {formatCurrencyWithSymbol(totalAlreadyCollected, currency.symbol, currency.code)}
@@ -1708,7 +1708,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                         className={`text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0 ${
                           item.isPaid
                             ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                            : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                            : 'bg-slate-800 text-slate-300 border border-slate-700'
                         }`}
                       >
                         {item.isPaid ? 'Pagado' : 'Pendiente'}
@@ -1731,7 +1731,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                         </div>
                       )}
                       {item.advance > 0 && (
-                        <div className="flex justify-between text-rose-400">
+                        <div className="flex justify-between text-slate-300">
                           <span>Adelantos:</span>
                           <span className="font-mono font-bold tabular-nums">
                             -{formatCurrencyWithSymbol(item.advance, currency.symbol, currency.code)}
@@ -1739,7 +1739,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                         </div>
                       )}
                       {item.productDeductions > 0 && (
-                        <div className="flex justify-between text-amber-400">
+                        <div className="flex justify-between text-slate-300">
                           <span>Retiro de productos:</span>
                           <span className="font-mono font-bold tabular-nums">
                             -{formatCurrencyWithSymbol(item.productDeductions, currency.symbol, currency.code)}
@@ -1809,7 +1809,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
           <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-sky-400" />
+                <Calendar className="w-4 h-4 text-blue-400" />
                 <h4 className="text-sm font-extrabold text-white">Solicitar Vacaciones</h4>
               </div>
               <button
@@ -1867,7 +1867,7 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                 <button
                   type="submit"
                   disabled={vacSaving}
-                  className="flex-1 py-3 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-xl cursor-pointer"
+                  className="flex-1 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl cursor-pointer"
                 >
                   {vacSaving ? 'Enviando...' : 'Enviar Solicitud'}
                 </button>

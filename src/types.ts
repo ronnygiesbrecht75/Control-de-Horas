@@ -196,7 +196,25 @@ export interface PaymentReceipt {
   language?: 'es' | 'de';
 }
 
-export type ActiveTab = 'daily' | 'monthly' | 'settlement' | 'receipts' | 'map' | 'employees' | 'ex-employees' | 'mobile-portal' | 'face-kiosk';
+export interface AguinaldoMonthOverride {
+  manualBaseAmount?: number | null; // Si se carga un monto manual para ese mes, reemplaza el cálculo automático
+  extraSalaryBonus?: number;        // Comisiones u otros conceptos salariales adicionales del mes
+  notes?: string;
+}
+
+export interface AguinaldoYearRecord {
+  id: string; // `${year}_${employeeId}`
+  year: number;
+  employeeId: string;
+  months: Record<string, AguinaldoMonthOverride>; // key: "01" .. "12"
+  isPaid: boolean;
+  paidAt?: string; // YYYY-MM-DD
+  paymentMethod?: PaymentMethod;
+  paymentReference?: string;
+  notes?: string;
+}
+
+export type ActiveTab = 'daily' | 'monthly' | 'settlement' | 'receipts' | 'aguinaldo' | 'map' | 'employees' | 'ex-employees' | 'mobile-portal' | 'face-kiosk';
 
 export interface CurrencyConfig {
   symbol: string;

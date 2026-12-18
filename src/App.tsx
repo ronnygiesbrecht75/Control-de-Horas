@@ -41,6 +41,7 @@ import { DailyEntryView } from './components/DailyEntryView';
 import { MonthlyGridView } from './components/MonthlyGridView';
 import { MonthlySettlementView } from './components/MonthlySettlementView';
 import { PaymentReceiptsView } from './components/PaymentReceiptsView';
+import { AguinaldoView } from './components/AguinaldoView';
 import { EmployeeManagementView } from './components/EmployeeManagementView';
 import { ExEmployeesView } from './components/ExEmployeesView';
 import { LocationMapView } from './components/LocationMapView';
@@ -936,6 +937,17 @@ export default function App() {
                 employees={employees}
                 currency={currency}
                 onDeleteReceipt={handleDeletePaymentReceipt}
+                onUpdateEmployee={handleUpdateEmployee}
+              />
+            )}
+
+            {activeTab === 'aguinaldo' && (
+              <AguinaldoView
+                employees={employees}
+                records={records}
+                adjustments={adjustments}
+                receipts={paymentReceipts}
+                currency={currency}
                 onUpdateEmployee={handleUpdateEmployee}
               />
             )}

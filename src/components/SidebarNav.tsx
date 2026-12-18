@@ -10,7 +10,8 @@ import {
   UserX,
   ChevronRight,
   Smartphone,
-  ScanFace
+  ScanFace,
+  Landmark
 } from 'lucide-react';
 
 interface SidebarNavProps {
@@ -53,6 +54,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       label: 'Recibos de Pagos',
       icon: <Receipt className="w-5 h-5 shrink-0" />,
       badge: receiptsCount > 0 ? `${receiptsCount}` : undefined
+    },
+    {
+      id: 'aguinaldo',
+      label: 'Aguinaldo',
+      icon: <Landmark className="w-5 h-5 shrink-0" />,
+      badge: '1/12'
     },
     {
       id: 'map',

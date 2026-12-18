@@ -1,5 +1,5 @@
 {
-  "version": "1.23",
-  "buildDate": "2026-12-17T11:42:00Z",
-  "description": "Versión 1.23: Gestión de Logo de Empresa y Usuarios en Ajustes, tabla compacta de recibos, carga rápida en días sin horas, mejora de fecha en Carga Diaria e inicio de sesión simplificado."
+  "version": "1.24",
+  "buildDate": "2026-12-18T11:41:00Z",
+  "description": "Versión 1.24: Nueva pestaña de Aguinaldo según la ley de Paraguay (Ley N° 213/93, Art. 243–245), con cálculo anual/proporcional, desglose editable, recibo PDF, WhatsApp, Excel y control de pagos."
 }

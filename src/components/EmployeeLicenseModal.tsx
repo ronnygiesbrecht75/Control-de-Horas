@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { generateLicenseKey } from '../data/mockData';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface EmployeeLicenseModalProps {
   employee: Employee;
@@ -38,6 +39,11 @@ export const EmployeeLicenseModal: React.FC<EmployeeLicenseModalProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    message: React.ReactNode;
+    onConfirm: () => void;
+  } | null>(null);
 
   // Default cloud/web app URL for phones and external devices
   const CLOUD_APP_URL = 'https://ais-pre-bzq2vla6xllilcoamfkh66-352215019352.us-east5.run.app';
@@ -129,18 +135,23 @@ export const EmployeeLicenseModal: React.FC<EmployeeLicenseModalProps> = ({
   };
 
   const handleRegenerateKey = () => {
-    if (window.confirm('¿Desea generar una nueva Clave de Licencia? Si el empleado ya tenía un celular vinculado, deberá actualizar la clave.')) {
-      const newKey = generateLicenseKey(employee.name);
-      setCurrentKey(newKey);
-      onUpdateEmployee({
-        ...employee,
-        licenseKey: newKey,
-        deviceLinked: false,
-        deviceLinkedAt: undefined
-      });
-      setToastMessage('Nueva clave generada con éxito');
-      setTimeout(() => setToastMessage(null), 2500);
-    }
+    setConfirmAction({
+      title: '¿Generar nueva Clave de Licencia?',
+      message: 'Si el empleado ya tenía un celular vinculado, deberá actualizar la clave.',
+      onConfirm: () => {
+        const newKey = generateLicenseKey(employee.name);
+        setCurrentKey(newKey);
+        onUpdateEmployee({
+          ...employee,
+          licenseKey: newKey,
+          deviceLinked: false,
+          deviceLinkedAt: undefined
+        });
+        setToastMessage('Nueva clave generada con éxito');
+        setTimeout(() => setToastMessage(null), 2500);
+        setConfirmAction(null);
+      }
+    });
   };
 
   const handleToggleActive = () => {
@@ -155,15 +166,20 @@ export const EmployeeLicenseModal: React.FC<EmployeeLicenseModalProps> = ({
   };
 
   const handleUnlinkDevice = () => {
-    if (window.confirm('¿Desea desvincular el dispositivo actual de este empleado? Podrá ingresar la clave en un nuevo teléfono.')) {
-      onUpdateEmployee({
-        ...employee,
-        deviceLinked: false,
-        deviceLinkedAt: undefined
-      });
-      setToastMessage('Dispositivo desvinculado con éxito');
-      setTimeout(() => setToastMessage(null), 2500);
-    }
+    setConfirmAction({
+      title: '¿Desvincular dispositivo actual?',
+      message: 'El empleado podrá ingresar su clave en un nuevo teléfono.',
+      onConfirm: () => {
+        onUpdateEmployee({
+          ...employee,
+          deviceLinked: false,
+          deviceLinkedAt: undefined
+        });
+        setToastMessage('Dispositivo desvinculado con éxito');
+        setTimeout(() => setToastMessage(null), 2500);
+        setConfirmAction(null);
+      }
+    });
   };
 
   return (
@@ -394,6 +410,15 @@ export const EmployeeLicenseModal: React.FC<EmployeeLicenseModalProps> = ({
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title || ''}
+        message={confirmAction?.message}
+        icon="alert"
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => confirmAction?.onConfirm()}
+      />
     </div>
   );
 };

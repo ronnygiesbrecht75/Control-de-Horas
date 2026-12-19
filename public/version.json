@@ -1,5 +1,5 @@
 {
-  "version": "1.24",
-  "buildDate": "2026-12-18T11:41:00Z",
-  "description": "Versión 1.24: Nueva pestaña de Aguinaldo según la ley de Paraguay (Ley N° 213/93, Art. 243–245), con cálculo anual/proporcional, desglose editable, recibo PDF, WhatsApp, Excel y control de pagos."
+  "version": "1.25",
+  "buildDate": "2026-12-19T01:39:00Z",
+  "description": "Versión 1.25: Confirmación Cancelar/Aceptar en todos los botones de eliminar, nueva vista en cuadros para Ex Empleados con secciones exclusivas (Ex Empleados, Aguinaldo y Recibos de Pagos) separadas de empleados activos, y limpieza visual en Planilla Mensual."
 }

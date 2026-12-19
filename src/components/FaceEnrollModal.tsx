@@ -18,6 +18,7 @@ import {
   captureImageSnapshot,
   playKioskBeep
 } from '../utils/faceRecognition';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface FaceEnrollModalProps {
   employee: Employee;
@@ -46,6 +47,7 @@ export const FaceEnrollModal: React.FC<FaceEnrollModalProps> = ({
   const [capturing, setCapturing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   // Stop camera cleanly
   const stopCamera = () => {
@@ -227,9 +229,14 @@ export const FaceEnrollModal: React.FC<FaceEnrollModalProps> = ({
   };
 
   const handleClearFaces = () => {
+    setConfirmClearOpen(true);
+  };
+
+  const executeClearFaces = () => {
     setSamples([]);
     setPreviewPhoto('');
     setStatusMessage('Muestras faciales borradas. Presiona Guardar para confirmar.');
+    setConfirmClearOpen(false);
   };
 
   return (
@@ -476,6 +483,19 @@ export const FaceEnrollModal: React.FC<FaceEnrollModalProps> = ({
           </button>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmClearOpen}
+        title="¿Limpiar muestras faciales?"
+        message={
+          <>
+            Se quitarán las <strong>{samples.length}</strong> muestra(s) faciales de{' '}
+            <strong>{employee.name}</strong>.
+          </>
+        }
+        onCancel={() => setConfirmClearOpen(false)}
+        onConfirm={executeClearFaces}
+      />
     </div>
   );
 };

@@ -50,6 +50,7 @@ import {
 } from 'lucide-react';
 import { PunchPhotoModal } from './PunchPhotoModal';
 import { PunchLocationModal } from './PunchLocationModal';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface MonthlyGridViewProps {
   monthStr: string;
@@ -95,6 +96,13 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
     timeStr: string;
     dateStr: string;
     photoUrl?: string;
+  } | null>(null);
+
+  // State for delete/clear confirmation dialog
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    message: React.ReactNode;
+    onConfirm: () => void;
   } | null>(null);
 
   // State for the editing popup / modal
@@ -232,7 +240,22 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
   };
 
   const handleRemoveIntermediateExit = (index: number) => {
-    setEditIntermediateExits(prev => prev.filter((_, i) => i !== index));
+    const exit = editIntermediateExits[index];
+    const label = exit?.exitTime || exit?.returnTime
+      ? `${exit.exitTime || '--:--'} a ${exit.returnTime || '--:--'}`
+      : `#${index + 1}`;
+    setConfirmAction({
+      title: '¿Eliminar salida intermedia?',
+      message: (
+        <>
+          Se quitará la salida intermedia <strong>{label}</strong> de este día.
+        </>
+      ),
+      onConfirm: () => {
+        setEditIntermediateExits(prev => prev.filter((_, i) => i !== index));
+        setConfirmAction(null);
+      }
+    });
   };
 
   // Calculations inside modal
@@ -278,7 +301,7 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
     setEditForm(prev => ({ ...prev, isAbsent: false }));
   };
 
-  const handleClearDay = (dateStr: string) => {
+  const executeClearDay = (dateStr: string) => {
     if (!employee) return;
     const rec = getRecordForDate(dateStr);
     onUpdateRecord({
@@ -295,6 +318,25 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
     if (editingDateStr === dateStr) {
       setEditingDateStr(null);
     }
+  };
+
+  const handleClearDay = (dateStr: string) => {
+    if (!employee) return;
+    const rec = getRecordForDate(dateStr);
+    const hours = Number(rec.totalHours || 0).toFixed(2);
+    setConfirmAction({
+      title: '¿Eliminar las horas de este día?',
+      message: (
+        <>
+          Se limpiarán los registros de <strong>{employee.name}</strong> del{' '}
+          <strong>{formatDateFriendlySpanish(dateStr)}</strong> ({hours} h).
+        </>
+      ),
+      onConfirm: () => {
+        executeClearDay(dateStr);
+        setConfirmAction(null);
+      }
+    });
   };
 
   // Summary stats for active employee in selected period
@@ -520,10 +562,6 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
                       Personalizado (Rango en calendario)
                     </option>
                   </select>
-
-                  <span className="hidden md:inline-block text-[10px] font-bold text-slate-600 bg-white border border-slate-300 px-2 py-1 rounded-lg whitespace-nowrap">
-                    {displayedDays.length} días
-                  </span>
                 </div>
               </div>
             </div>
@@ -1798,6 +1836,14 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
           onClose={() => setLocationModalData(null)}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title || ''}
+        message={confirmAction?.message}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => confirmAction?.onConfirm()}
+      />
     </div>
   );
 };

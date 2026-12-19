@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Employee, DailyTimeRecord, CurrencyConfig, IntermediateExit, HourlyRateEntry } from '../types';
+import { Employee, DailyTimeRecord, CurrencyConfig, IntermediateExit, HourlyRateEntry, MonthlySettlementAdjustment, PaymentReceipt } from '../types';
 import { 
   Users, 
   UserX, 
@@ -26,7 +26,10 @@ import {
   TrendingUp,
   History,
   ArrowUpRight,
-  Plus
+  Plus,
+  Landmark,
+  Receipt,
+  ArrowLeft
 } from 'lucide-react';
 import { 
   formatMonthSpanish, 
@@ -43,35 +46,51 @@ import {
   calculateIntermediateExitsHours
 } from '../utils/timeUtils';
 import { useCompanyLogo } from '../utils/companyLogo';
+import { ConfirmDialog } from './ConfirmDialog';
+import { AguinaldoView } from './AguinaldoView';
+import { PaymentReceiptsView } from './PaymentReceiptsView';
 
 interface ExEmployeesViewProps {
   employees: Employee[];
   records: DailyTimeRecord[];
+  adjustments: MonthlySettlementAdjustment[];
+  receipts: PaymentReceipt[];
   currency: CurrencyConfig;
   onUpdateEmployee: (emp: Employee) => void;
   onDeleteEmployee: (id: string) => void;
   onUpdateRecord: (updatedRecord: DailyTimeRecord) => void;
+  onDeleteReceipt: (id: string) => void;
   onGoToActiveEmployees: () => void;
 }
 
 export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
   employees,
   records,
+  adjustments,
+  receipts,
   currency,
   onUpdateEmployee,
   onDeleteEmployee,
   onUpdateRecord,
+  onDeleteReceipt,
   onGoToActiveEmployees
 }) => {
   const companyLogoUrl = useCompanyLogo();
   const exEmployees = employees.filter(e => !e.active);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    message: React.ReactNode;
+    onConfirm: () => void;
+  } | null>(null);
   const [selectedExEmpId, setSelectedExEmpId] = useState<string>(() => {
     return exEmployees[0]?.id || '';
   });
 
-  const [activeSubTab, setActiveSubTab] = useState<'directory' | 'monthly'>('monthly');
+  const [activeSubTab, setActiveSubTab] = useState<'directory' | 'aguinaldo' | 'receipts' | 'monthly'>('directory');
+  const [aguinaldoFocusEmpId, setAguinaldoFocusEmpId] = useState<string | null>(null);
+  const [receiptsFocusEmpId, setReceiptsFocusEmpId] = useState<string | null>(null);
 
   // Month state for the monthly spreadsheet
   const [monthStr, setMonthStr] = useState<string>(() => {
@@ -481,29 +500,43 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Sub-tabs toggle */}
-          <div className="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+          {/* Sub-tabs toggle: 3 secciones exclusivas de Ex Empleados */}
+          <div className="inline-flex flex-wrap bg-slate-100 p-1 rounded-xl text-xs font-semibold gap-1">
             <button
-              onClick={() => setActiveSubTab('monthly')}
-              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                activeSubTab === 'monthly'
-                  ? 'bg-white text-slate-900 shadow-2xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5 text-blue-600" />
-              <span>Planilla Mensual</span>
-            </button>
-            <button
+              type="button"
               onClick={() => setActiveSubTab('directory')}
               className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                activeSubTab === 'directory'
+                activeSubTab === 'directory' || activeSubTab === 'monthly'
                   ? 'bg-white text-slate-900 shadow-2xs font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <Users className="w-3.5 h-3.5 text-blue-600" />
-              <span>Directorio ({exEmployees.length})</span>
+              <span>Ex Empleados ({exEmployees.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('aguinaldo')}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+                activeSubTab === 'aguinaldo'
+                  ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Landmark className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Aguinaldo</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('receipts')}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+                activeSubTab === 'receipts'
+                  ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Receipt className="w-3.5 h-3.5 text-blue-600" />
+              <span>Recibos de Pagos</span>
             </button>
           </div>
 
@@ -517,8 +550,32 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
         </div>
       </div>
 
-      {/* When no ex-employees are registered */}
-      {exEmployees.length === 0 ? (
+      {activeSubTab === 'aguinaldo' ? (
+        /* AGUINALDO EXCLUSIVO DE EX EMPLEADOS */
+        <AguinaldoView
+          employees={employees}
+          records={records}
+          adjustments={adjustments}
+          receipts={receipts}
+          currency={currency}
+          onUpdateEmployee={onUpdateEmployee}
+          employeeScope="ex"
+          initialEmployeeId={aguinaldoFocusEmpId}
+          onConsumeInitialEmployee={() => setAguinaldoFocusEmpId(null)}
+        />
+      ) : activeSubTab === 'receipts' ? (
+        /* RECIBOS DE PAGOS EXCLUSIVOS DE EX EMPLEADOS */
+        <PaymentReceiptsView
+          receipts={receipts}
+          employees={employees}
+          currency={currency}
+          onDeleteReceipt={onDeleteReceipt}
+          onUpdateEmployee={onUpdateEmployee}
+          employeeScope="ex"
+          initialEmployeeId={receiptsFocusEmpId}
+          onConsumeInitialEmployee={() => setReceiptsFocusEmpId(null)}
+        />
+      ) : exEmployees.length === 0 ? (
         <div className="bg-white rounded-2xl shadow-sm border border-slate-300 p-12 text-center">
           <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-slate-400">
             <UserX className="w-8 h-8 text-slate-400" />
@@ -560,154 +617,181 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
             {filteredExEmployees.map(emp => {
+              const isQuincenal = emp.paymentFrequency === 'quincenal';
               const tenure = calculateTenure(emp.startDate, emp.endDate);
+              const initials = emp.name.split(' ').map(n => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'EX';
 
               return (
                 <div
                   key={emp.id}
-                  className="bg-white rounded-2xl border border-slate-300 shadow-sm p-5 flex flex-col justify-between hover:border-slate-400 transition-all"
+                  className="bg-white rounded-xl border border-slate-300 shadow-xs hover:border-slate-400 p-3 flex flex-col justify-between transition-colors"
                 >
                   <div>
-                    {/* Header with avatar */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center space-x-3">
-                        <div className={`w-12 h-12 rounded-xl ${emp.color || 'bg-slate-600'} text-white font-bold flex items-center justify-center text-sm shadow-sm opacity-90`}>
-                          {emp.name.split(' ').map(n => n[0]).slice(0, 2).join('')}
+                    {/* Encabezado compacto igual a Empleados */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className={`w-8 h-8 rounded-lg ${emp.color || 'bg-slate-600'} text-white font-bold flex items-center justify-center text-xs shrink-0`}>
+                          {initials}
                         </div>
-                        <div>
-                          <h3 className="font-bold text-slate-900 leading-snug">
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-slate-900 text-[13px] leading-tight truncate">
                             {emp.name}
                           </h3>
-                          <p className="text-xs font-semibold text-slate-500">
+                          <p className="text-[10px] text-slate-500 mt-0.5 truncate">
                             {emp.role}
+                            {emp.code ? ` · #${emp.code}` : ''}
+                            {' · '}
+                            {isQuincenal ? '15d' : '30d'}
                           </p>
                         </div>
                       </div>
 
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-300">
-                        Ex Empleado
+                      <span className="text-[10px] font-bold text-slate-500 shrink-0 whitespace-nowrap pt-0.5">
+                        Ex
                       </span>
                     </div>
 
-                    {/* Dates box */}
-                    <div className="mt-4 p-3 bg-slate-50/90 rounded-xl border border-slate-300 space-y-1.5 text-xs">
-                      <div className="flex items-center justify-between text-slate-600">
-                        <span className="text-slate-500 flex items-center gap-1.5">
-                          <CalendarDays className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Fecha de comienzo:</span>
-                        </span>
-                        <span className="font-bold text-slate-800">
-                          {emp.startDate ? formatDateDisplay(emp.startDate) : 'No registrada'}
+                    {/* Datos principales en filas limpias y compactas */}
+                    <div className="mt-2.5 pt-2.5 border-t border-slate-200 space-y-1.5 text-[11px] leading-tight">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-slate-500 shrink-0">Tarifa</span>
+                        <span className="font-bold text-blue-700 tabular-nums whitespace-nowrap">
+                          {formatCurrencyWithSymbol(emp.hourlyRate, currency.symbol, currency.code)}/h
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between text-slate-600">
-                        <span className="text-slate-500 flex items-center gap-1.5">
-                          <CalendarDays className="w-3.5 h-3.5 text-slate-500" />
-                          <span>Fecha de salida:</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500 truncate">
+                          Historial{emp.rateHistory && emp.rateHistory.length > 1 ? ` (${emp.rateHistory.length})` : ''}
                         </span>
-                        <span className="font-bold text-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenRateHistory(emp)}
+                          className="text-blue-600 hover:text-blue-800 font-semibold hover:underline inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap shrink-0 text-[10px]"
+                          title="Ver historial de salarios"
+                        >
+                          <span>Ver historial</span>
+                          <ArrowUpRight className="w-3 h-3" />
+                        </button>
+                      </div>
+
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-slate-500 shrink-0">Inicio</span>
+                        <span className="font-medium text-slate-800 tabular-nums whitespace-nowrap">
+                          {emp.startDate ? formatDateDisplay(emp.startDate) : 'N/D'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-slate-500 shrink-0">Salida</span>
+                        <span className="font-medium text-slate-800 tabular-nums whitespace-nowrap">
                           {emp.endDate ? formatDateDisplay(emp.endDate) : 'Retirado'}
                         </span>
                       </div>
 
                       {tenure && (
-                        <div className="flex items-center justify-between text-slate-600 pt-1 border-t border-slate-300">
-                          <span className="text-slate-500 flex items-center gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-blue-600" />
-                            <span>Tiempo laborado:</span>
-                          </span>
-                          <span className="font-semibold text-blue-700">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="text-slate-500 shrink-0">Antigüedad</span>
+                          <span className="font-medium text-slate-700 text-[10px] text-right">
                             {tenure}
                           </span>
                         </div>
                       )}
-                    </div>
-
-                    {/* Reason / Details */}
-                    {emp.exitReason && (
-                      <div className="mt-2.5 text-[11px] text-slate-600 bg-slate-100 p-2 rounded-lg border border-slate-300">
-                        <span className="font-bold text-slate-900">Motivo: </span>
-                        <span>{emp.exitReason}</span>
-                      </div>
-                    )}
-
-                    {/* Rate & Contact info */}
-                    <div className="mt-3 space-y-1.5 text-xs text-slate-600">
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500 flex items-center gap-1.5">
-                          <DollarSign className="w-3.5 h-3.5 text-blue-600" />
-                          <span>Última tarifa:</span>
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-blue-700">
-                            {formatCurrencyWithSymbol(emp.hourlyRate, currency.symbol, currency.code)} / h
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenRateHistory(emp)}
-                            title="Ver historial de cambios de salario"
-                            className="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded transition-colors cursor-pointer"
-                          >
-                            <TrendingUp className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
 
                       {emp.phone && (
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500 flex items-center gap-1.5">
-                            <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>Teléfono:</span>
-                          </span>
-                          <span className="font-medium text-slate-700">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="text-slate-500 shrink-0">Teléfono</span>
+                          <span className="font-medium text-slate-800 tabular-nums whitespace-nowrap">
                             {emp.phone}
                           </span>
                         </div>
                       )}
+
+                      {emp.exitReason && (
+                        <div className="pt-1 text-[10px] text-slate-600 truncate" title={emp.exitReason}>
+                          <span className="font-semibold text-slate-800">Motivo:</span> {emp.exitReason}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Botones de consulta directa dentro del cuadro */}
+                    <div className="mt-2.5 pt-2.5 border-t border-slate-200 space-y-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedExEmpId(emp.id);
+                          setActiveSubTab('monthly');
+                        }}
+                        className="w-full py-1.5 px-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-[11px] font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        title="Ver planilla mensual de horas"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                        <span>Planilla de Horas</span>
+                      </button>
+
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAguinaldoFocusEmpId(emp.id);
+                            setActiveSubTab('aguinaldo');
+                          }}
+                          className="py-1 px-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-md text-[10px] font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+                          title="Ver cálculo y recibo de aguinaldo"
+                        >
+                          <Landmark className="w-3 h-3 shrink-0" />
+                          <span>Aguinaldo</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReceiptsFocusEmpId(emp.id);
+                            setActiveSubTab('receipts');
+                          }}
+                          className="py-1 px-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-md text-[10px] font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+                          title="Ver recibos de pago"
+                        >
+                          <Receipt className="w-3 h-3 shrink-0 text-slate-600" />
+                          <span>Recibos</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Actions */}
-                  <div className="mt-5 pt-3 border-t border-slate-300 flex items-center justify-between gap-2">
+                  {/* Pie de tarjeta */}
+                  <div className="mt-3 pt-2 border-t border-slate-200 flex items-center justify-between">
                     <button
-                      onClick={() => {
-                        setSelectedExEmpId(emp.id);
-                        setActiveSubTab('monthly');
-                      }}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold rounded-xl transition-colors cursor-pointer"
-                    >
-                      <FileSpreadsheet className="w-3.5 h-3.5" />
-                      <span>Ver Planilla</span>
-                    </button>
-
-                    <button
-                      onClick={() => openEditDatesModal(emp)}
-                      title="Editar fechas de ingreso o salida"
-                      className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
-                    >
-                      <Edit3 className="w-4 h-4" />
-                    </button>
-
-                    <button
+                      type="button"
                       onClick={() => handleReactivate(emp)}
                       title="Reactivar empleado (regresar a activos)"
-                      className="flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                      className="text-[11px] font-semibold px-1.5 py-0.5 rounded-md text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer inline-flex items-center gap-1"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
+                      <RotateCcw className="w-3 h-3" />
                       <span>Reactivar</span>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setDeletingExEmp(emp)}
-                      title="Eliminar ex empleado permanentemente"
-                      className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEditDatesModal(emp)}
+                        title="Editar fechas de ingreso o salida"
+                        className="p-1 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setDeletingExEmp(emp)}
+                        title="Eliminar ex empleado permanentemente"
+                        className="p-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -722,6 +806,15 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
             <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-300 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               {/* Employee selector */}
               <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('directory')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                  title="Volver a la lista de Ex Empleados"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Volver</span>
+                </button>
                 <div className="flex items-center gap-2">
                   <div className={`w-10 h-10 rounded-xl ${currentExEmp?.color || 'bg-slate-600'} text-white font-bold flex items-center justify-center text-sm shadow-xs shrink-0`}>
                     {currentExEmp ? currentExEmp.name.split(' ').map(n => n[0]).slice(0, 2).join('') : 'EX'}
@@ -1661,9 +1754,18 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => {
-                                  if (confirm(`¿Eliminar la tarifa de ${formatCurrencyWithSymbol(entry.rate, currency.symbol, currency.code)} vigente desde ${formatDateDisplay(entry.effectiveDate)}?`)) {
-                                    handleDeleteRateFromHistory(idx);
-                                  }
+                                  setConfirmAction({
+                                    title: '¿Eliminar registro de tarifa?',
+                                    message: (
+                                      <>
+                                        Se eliminará la tarifa de <strong>{formatCurrencyWithSymbol(entry.rate, currency.symbol, currency.code)}</strong> vigente desde <strong>{formatDateDisplay(entry.effectiveDate)}</strong>.
+                                      </>
+                                    ),
+                                    onConfirm: () => {
+                                      handleDeleteRateFromHistory(idx);
+                                      setConfirmAction(null);
+                                    }
+                                  });
                                 }}
                                 title="Eliminar registro de tarifa"
                                 className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
@@ -1804,15 +1906,22 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
               <button
                 type="button"
                 onClick={confirmDeleteExEmployee}
-                className="min-h-[40px] px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Eliminar Permanentemente</span>
+                Aceptar
               </button>
             </div>
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title || ''}
+        message={confirmAction?.message}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => confirmAction?.onConfirm()}
+      />
     </div>
   );
 };

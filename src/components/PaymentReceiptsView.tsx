@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Employee,
   CurrencyConfig,
@@ -41,6 +41,9 @@ interface PaymentReceiptsViewProps {
   currency: CurrencyConfig;
   onDeleteReceipt: (id: string) => void;
   onUpdateEmployee?: (emp: Employee) => void;
+  initialEmployeeId?: string | null;
+  onConsumeInitialEmployee?: () => void;
+  employeeScope?: 'active' | 'ex';
 }
 
 const PAYMENT_METHODS: PaymentMethod[] = [
@@ -186,12 +189,23 @@ export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
   employees,
   currency,
   onDeleteReceipt,
-  onUpdateEmployee
+  onUpdateEmployee,
+  initialEmployeeId,
+  onConsumeInitialEmployee,
+  employeeScope = 'active'
 }) => {
   const companyLogoUrl = useCompanyLogo();
   const [filterEmployeeId, setFilterEmployeeId] = useState<string>('all');
   const [filterMethod, setFilterMethod] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+
+  useEffect(() => {
+    if (!initialEmployeeId) return;
+    setFilterEmployeeId(initialEmployeeId);
+    setFilterMethod('all');
+    setSearchQuery('');
+    onConsumeInitialEmployee?.();
+  }, [initialEmployeeId, onConsumeInitialEmployee]);
 
   const [receiptLanguage, setReceiptLanguage] = useState<'es' | 'de'>(() => {
     try {
@@ -217,13 +231,27 @@ export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
   const [copiedSuccess, setCopiedSuccess] = useState<boolean>(false);
   const [receiptToDelete, setReceiptToDelete] = useState<PaymentReceipt | null>(null);
 
+  const scopedEmployees = useMemo(() => {
+    return employees.filter(e => (employeeScope === 'ex' ? !e.active : e.active));
+  }, [employees, employeeScope]);
+
   const sortedReceipts = useMemo(() => {
-    return [...receipts].sort((a, b) => {
-      const dateCmp = (b.paymentDate || '').localeCompare(a.paymentDate || '');
-      if (dateCmp !== 0) return dateCmp;
-      return (b.createdAt || '').localeCompare(a.createdAt || '');
-    });
-  }, [receipts]);
+    const empActiveMap = new Map<string, boolean>();
+    employees.forEach(e => empActiveMap.set(e.id, e.active));
+    return [...receipts]
+      .filter(r => {
+        const isActiveEmp = empActiveMap.get(r.employeeId);
+        if (employeeScope === 'ex') {
+          return isActiveEmp === false || isActiveEmp === undefined;
+        }
+        return isActiveEmp === true;
+      })
+      .sort((a, b) => {
+        const dateCmp = (b.paymentDate || '').localeCompare(a.paymentDate || '');
+        if (dateCmp !== 0) return dateCmp;
+        return (b.createdAt || '').localeCompare(a.createdAt || '');
+      });
+  }, [receipts, employees, employeeScope]);
 
   const filteredReceipts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -363,7 +391,7 @@ export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
         <div className="px-4 sm:px-5 py-3.5 border-b border-slate-300 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
-              Recibos de Pagos
+              {employeeScope === 'ex' ? 'Recibos de Pagos · Ex Empleados' : 'Recibos de Pagos'}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
               <span className="font-mono font-semibold tabular-nums text-slate-700">
@@ -432,25 +460,14 @@ export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
                 onChange={(e) => setFilterEmployeeId(e.target.value)}
                 className="w-full h-9 px-3 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none cursor-pointer"
               >
-                <option value="all">Todos los empleados</option>
-                {employees.some(e => e.active) && (
-                  <optgroup label="Empleados Activos">
-                    {employees.filter(e => e.active).map(emp => (
-                      <option key={emp.id} value={emp.id}>
-                        {emp.code ? `${emp.code} · ` : ''}{emp.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                {employees.some(e => !e.active) && (
-                  <optgroup label="Ex Empleados">
-                    {employees.filter(e => !e.active).map(emp => (
-                      <option key={emp.id} value={emp.id}>
-                        {emp.name} (Ex Empleado)
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
+                <option value="all">
+                  {employeeScope === 'ex' ? 'Todos los ex empleados' : 'Todos los empleados'}
+                </option>
+                {scopedEmployees.map(emp => (
+                  <option key={emp.id} value={emp.id}>
+                    {emp.code ? `${emp.code} · ` : ''}{emp.name}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -1106,7 +1123,7 @@ export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
                 }}
                 className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
               >
-                Eliminar Recibo
+                Aceptar
               </button>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AguinaldoYearRecord,
   CurrencyConfig,
@@ -26,6 +26,7 @@ import {
 } from '../utils/aguinaldoUtils';
 import { useCompanyLogo } from '../utils/companyLogo';
 import { formatPhoneNumberForWhatsApp } from './MonthlySettlementView';
+import { ConfirmDialog } from './ConfirmDialog';
 import {
   Banknote,
   Building2,
@@ -57,6 +58,9 @@ interface AguinaldoViewProps {
   receipts: PaymentReceipt[];
   currency: CurrencyConfig;
   onUpdateEmployee?: (emp: Employee) => void;
+  initialEmployeeId?: string | null;
+  onConsumeInitialEmployee?: () => void;
+  employeeScope?: 'active' | 'ex';
 }
 
 const PAYMENT_METHODS: PaymentMethod[] = [
@@ -88,12 +92,20 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
   adjustments,
   receipts,
   currency,
-  onUpdateEmployee
+  onUpdateEmployee,
+  initialEmployeeId,
+  onConsumeInitialEmployee,
+  employeeScope = 'active'
 }) => {
   const companyLogoUrl = useCompanyLogo();
   const currentYear = new Date().getFullYear();
 
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    message: React.ReactNode;
+    onConfirm: () => void;
+  } | null>(null);
   const [sourceMode, setSourceMode] = useState<AguinaldoSourceMode>(() => {
     try {
       return (localStorage.getItem('aguinaldo_source_mode') as AguinaldoSourceMode) || 'auto';
@@ -101,7 +113,6 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
       return 'auto';
     }
   });
-  const [includeExEmployees, setIncludeExEmployees] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [aguinaldoMap, setAguinaldoMap] = useState<Record<string, AguinaldoYearRecord>>(() =>
     loadAguinaldoRecords()
@@ -129,6 +140,22 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
   const [waPhone, setWaPhone] = useState<string>('');
   const [waMessage, setWaMessage] = useState<string>('');
   const [waCopied, setWaCopied] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!initialEmployeeId) return;
+    const emp = employees.find((e) => e.id === initialEmployeeId);
+    if (emp) {
+      if (!emp.active && emp.endDate) {
+        const endYear = parseInt(emp.endDate.slice(0, 4), 10);
+        if (!isNaN(endYear) && endYear < currentYear) {
+          setSelectedYear(endYear);
+        }
+      }
+      setSearchQuery(emp.name);
+      setDetailEmpId(emp.id);
+    }
+    onConsumeInitialEmployee?.();
+  }, [initialEmployeeId, employees, currentYear, onConsumeInitialEmployee]);
 
   const handleSetSourceMode = (mode: AguinaldoSourceMode) => {
     setSourceMode(mode);
@@ -171,14 +198,15 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
 
   const eligibleEmployees = useMemo(() => {
     return employees.filter((emp) => {
-      if (emp.active) return true;
-      if (!includeExEmployees) return false;
-      // Show ex-employees who worked during selectedYear (or have no endDate / left in selectedYear or later)
-      if (!emp.endDate) return true;
-      const endYear = parseInt(emp.endDate.slice(0, 4), 10);
-      return !isNaN(endYear) && endYear >= selectedYear;
+      if (employeeScope === 'ex') {
+        if (emp.active) return false;
+        if (!emp.endDate) return true;
+        const endYear = parseInt(emp.endDate.slice(0, 4), 10);
+        return !isNaN(endYear) && endYear >= selectedYear;
+      }
+      return emp.active;
     });
-  }, [employees, includeExEmployees, selectedYear]);
+  }, [employees, employeeScope, selectedYear]);
 
   const summaries = useMemo<AguinaldoEmployeeSummary[]>(() => {
     return eligibleEmployees.map((emp) => {
@@ -276,14 +304,20 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
   };
 
   const handleRevertPayment = (employeeId: string) => {
-    if (!window.confirm('¿Marcar este aguinaldo nuevamente como pendiente?')) return;
-    updateAguinaldoRecord(selectedYear, employeeId, (prev) => ({
-      ...prev,
-      isPaid: false,
-      paidAt: undefined,
-      paymentReference: undefined
-    }));
-    setPayingEmpId(null);
+    setConfirmAction({
+      title: '¿Marcar aguinaldo como pendiente?',
+      message: 'Se quitará la fecha y referencia de pago registradas para este empleado.',
+      onConfirm: () => {
+        updateAguinaldoRecord(selectedYear, employeeId, (prev) => ({
+          ...prev,
+          isPaid: false,
+          paidAt: undefined,
+          paymentReference: undefined
+        }));
+        setPayingEmpId(null);
+        setConfirmAction(null);
+      }
+    });
   };
 
   const handleOpenWhatsApp = (s: AguinaldoEmployeeSummary) => {
@@ -421,7 +455,7 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
             <div className="min-w-0">
               <div className="flex items-center flex-wrap gap-2">
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
-                  Aguinaldo
+                  {employeeScope === 'ex' ? 'Aguinaldo · Ex Empleados' : 'Aguinaldo'}
                 </h2>
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
                   Ley N° 213/93 · Art. 243–245
@@ -483,17 +517,6 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
                 Por Recibos
               </button>
             </div>
-
-            {/* Include Ex-Employees */}
-            <label className="inline-flex items-center gap-1.5 h-9 px-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer select-none whitespace-nowrap">
-              <input
-                type="checkbox"
-                checked={includeExEmployees}
-                onChange={(e) => setIncludeExEmployees(e.target.checked)}
-                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-              />
-              <span>Ex empleados</span>
-            </label>
 
             {/* Export CSV */}
             <button
@@ -1336,6 +1359,15 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title || ''}
+        message={confirmAction?.message}
+        icon="alert"
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => confirmAction?.onConfirm()}
+      />
     </div>
   );
 };

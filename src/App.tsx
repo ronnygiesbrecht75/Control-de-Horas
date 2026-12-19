@@ -938,6 +938,7 @@ export default function App() {
                 currency={currency}
                 onDeleteReceipt={handleDeletePaymentReceipt}
                 onUpdateEmployee={handleUpdateEmployee}
+                employeeScope="active"
               />
             )}
 
@@ -949,6 +950,7 @@ export default function App() {
                 receipts={paymentReceipts}
                 currency={currency}
                 onUpdateEmployee={handleUpdateEmployee}
+                employeeScope="active"
               />
             )}
 
@@ -989,10 +991,13 @@ export default function App() {
               <ExEmployeesView
                 employees={employees}
                 records={records}
+                adjustments={adjustments}
+                receipts={paymentReceipts}
                 currency={currency}
                 onUpdateEmployee={handleUpdateEmployee}
                 onDeleteEmployee={handleDeleteEmployee}
                 onUpdateRecord={handleUpdateRecord}
+                onDeleteReceipt={handleDeletePaymentReceipt}
                 onGoToActiveEmployees={() => setActiveTab('employees')}
               />
             )}

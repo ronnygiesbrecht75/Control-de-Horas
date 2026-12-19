@@ -61,6 +61,7 @@ import {
   updateAppUser,
   deleteAppUser
 } from '../utils/appUsers';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -98,6 +99,12 @@ export const Header: React.FC<HeaderProps> = ({
   const [importSuccess, setImportSuccess] = useState('');
   const [resetSuccess, setResetSuccess] = useState(false);
   const [backupNowMsg, setBackupNowMsg] = useState('');
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    message: React.ReactNode;
+    icon?: 'trash' | 'alert';
+    onConfirm: () => void;
+  } | null>(null);
   const [isBackingUpNow, setIsBackingUpNow] = useState(false);
   const [defaultDirLabel, setDefaultDirLabel] = useState('Carpeta por defecto');
   const [updateStatus, setUpdateStatus] = useState<'idle' | 'checking' | 'latest' | 'available' | 'error'>('idle');
@@ -199,13 +206,17 @@ export const Header: React.FC<HeaderProps> = ({
           input.value = '';
           return;
         }
-        if (!window.confirm('Esto reemplazará todos los datos actuales. ¿Desea continuar?')) {
-          input.value = '';
-          return;
-        }
-        onImportData(content);
-        setImportError('');
-        setImportSuccess('Copia restaurada y marcada para sincronizar con la nube.');
+        setConfirmAction({
+          title: '¿Restaurar copia de seguridad?',
+          message: 'Esto reemplazará todos los datos actuales por los del archivo seleccionado.',
+          icon: 'alert',
+          onConfirm: () => {
+            onImportData(content);
+            setImportError('');
+            setImportSuccess('Copia restaurada y marcada para sincronizar con la nube.');
+            setConfirmAction(null);
+          }
+        });
       } catch (err) {
         setImportError('Archivo inválido');
       } finally {
@@ -720,20 +731,30 @@ export const Header: React.FC<HeaderProps> = ({
                             <button
                               type="button"
                               onClick={() => {
-                                if (!window.confirm(`¿Eliminar el usuario "${u.username}"?`)) return;
-                                try {
-                                  deleteAppUser(u.username);
-                                  setAppUsers(getAppUsersList());
-                                  setUserStatusMsg({
-                                    type: 'success',
-                                    text: `Usuario "${u.username}" eliminado.`
-                                  });
-                                } catch (err) {
-                                  setUserStatusMsg({
-                                    type: 'error',
-                                    text: err instanceof Error ? err.message : 'No se pudo eliminar.'
-                                  });
-                                }
+                                setConfirmAction({
+                                  title: `¿Eliminar el usuario "${u.username}"?`,
+                                  message: (
+                                    <>
+                                      El usuario <strong>{u.username}</strong> ya no podrá iniciar sesión en la aplicación.
+                                    </>
+                                  ),
+                                  onConfirm: () => {
+                                    try {
+                                      deleteAppUser(u.username);
+                                      setAppUsers(getAppUsersList());
+                                      setUserStatusMsg({
+                                        type: 'success',
+                                        text: `Usuario "${u.username}" eliminado.`
+                                      });
+                                    } catch (err) {
+                                      setUserStatusMsg({
+                                        type: 'error',
+                                        text: err instanceof Error ? err.message : 'No se pudo eliminar.'
+                                      });
+                                    }
+                                    setConfirmAction(null);
+                                  }
+                                });
                               }}
                               title="Eliminar usuario"
                               className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-300 rounded-md transition-colors cursor-pointer"
@@ -853,11 +874,16 @@ export const Header: React.FC<HeaderProps> = ({
                   <h4 className="text-sm font-semibold text-slate-900">Limpiar Todo el Sistema</h4>
                   <button
                     onClick={() => {
-                      if (window.confirm('¿Está seguro de que desea borrar todos los empleados y horas? Esta acción dejará la aplicación en blanco.')) {
-                        onClearAllData();
-                        setResetSuccess(true);
-                        setTimeout(() => setResetSuccess(false), 2500);
-                      }
+                      setConfirmAction({
+                        title: '¿Limpiar todo el sistema?',
+                        message: 'Se borrarán todos los empleados, horas y registros. Esta acción dejará la aplicación en blanco.',
+                        onConfirm: () => {
+                          onClearAllData();
+                          setResetSuccess(true);
+                          setTimeout(() => setResetSuccess(false), 2500);
+                          setConfirmAction(null);
+                        }
+                      });
                     }}
                     className="flex items-center gap-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors cursor-pointer"
                   >
@@ -1202,6 +1228,15 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title || ''}
+        message={confirmAction?.message}
+        icon={confirmAction?.icon}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => confirmAction?.onConfirm()}
+      />
     </>
   );
 };

@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { PunchPhotoModal } from './PunchPhotoModal';
 import { PunchLocationModal } from './PunchLocationModal';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface DailyEntryViewProps {
   dateStr: string;
@@ -122,6 +123,12 @@ export const DailyEntryView: React.FC<DailyEntryViewProps> = ({
     const first = activeEmployees[0];
     return first ? first.code?.trim() || '1' : '';
   });
+
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    message: React.ReactNode;
+    onConfirm: () => void;
+  } | null>(null);
 
   useEffect(() => {
     if (!selectedEmpId && activeEmployees.length > 0) {
@@ -1625,10 +1632,25 @@ export const DailyEntryView: React.FC<DailyEntryViewProps> = ({
                       <div className="sm:col-span-1 flex justify-end">
                         <button
                           type="button"
-                          onClick={() =>
-                            setDraftExits((prev) => prev.filter((_, i) => i !== idx))
-                          }
+                          onClick={() => {
+                            const label = ex.exitTime || ex.returnTime
+                              ? `${ex.exitTime || '--:--'} a ${ex.returnTime || '--:--'}`
+                              : `#${idx + 1}`;
+                            setConfirmAction({
+                              title: '¿Eliminar salida intermedia?',
+                              message: (
+                                <>
+                                  Se quitará la salida intermedia <strong>{label}</strong> de la carga actual.
+                                </>
+                              ),
+                              onConfirm: () => {
+                                setDraftExits((prev) => prev.filter((_, i) => i !== idx));
+                                setConfirmAction(null);
+                              }
+                            });
+                          }}
                           className="p-1 text-slate-400 hover:text-slate-900 cursor-pointer"
+                          title="Eliminar salida intermedia"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1809,7 +1831,20 @@ export const DailyEntryView: React.FC<DailyEntryViewProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setStagedRows((prev) => prev.filter((r) => r.id !== row.id))}
+                          onClick={() =>
+                            setConfirmAction({
+                              title: '¿Quitar esta fila de la tabla?',
+                              message: (
+                                <>
+                                  Se eliminará el registro pendiente de <strong>{row.employeeName}</strong> ({formatDateDisplay(row.dateStr)}).
+                                </>
+                              ),
+                              onConfirm: () => {
+                                setStagedRows((prev) => prev.filter((r) => r.id !== row.id));
+                                setConfirmAction(null);
+                              }
+                            })
+                          }
                           className="p-0.5 text-slate-400 hover:text-slate-900 hover:bg-slate-200 rounded cursor-pointer"
                           title="Quitar fila de la tabla"
                         >
@@ -1952,17 +1987,29 @@ export const DailyEntryView: React.FC<DailyEntryViewProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            onUpdateRecord({
-                              ...rec,
-                              entry1: '',
-                              exit1: '',
-                              entry2: '',
-                              exit2: '',
-                              intermediateExits: [],
-                              productDeductions: [],
-                              isAbsent: false,
-                              notes: '',
-                              totalHours: 0
+                            setConfirmAction({
+                              title: '¿Eliminar registro guardado del día?',
+                              message: (
+                                <>
+                                  Se limpiarán las horas y descuentos de <strong>{emp.name}</strong> del{' '}
+                                  <strong>{formatDateDisplay(rec.dateStr)}</strong> ({(rec.totalHours || 0).toFixed(2)} h).
+                                </>
+                              ),
+                              onConfirm: () => {
+                                onUpdateRecord({
+                                  ...rec,
+                                  entry1: '',
+                                  exit1: '',
+                                  entry2: '',
+                                  exit2: '',
+                                  intermediateExits: [],
+                                  productDeductions: [],
+                                  isAbsent: false,
+                                  notes: '',
+                                  totalHours: 0
+                                });
+                                setConfirmAction(null);
+                              }
                             })
                           }
                           className="p-0.5 text-slate-400 hover:text-slate-900 hover:bg-slate-200 rounded cursor-pointer"
@@ -2201,6 +2248,14 @@ export const DailyEntryView: React.FC<DailyEntryViewProps> = ({
           onClose={() => setLocationModalData(null)}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title || ''}
+        message={confirmAction?.message}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => confirmAction?.onConfirm()}
+      />
     </div>
   );
 };

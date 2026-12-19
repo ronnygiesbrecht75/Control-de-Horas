@@ -54,6 +54,7 @@ import {
 import { FaceCameraModal } from './FaceCameraModal';
 import { PunchLocationModal } from './PunchLocationModal';
 import { PunchPhotoModal } from './PunchPhotoModal';
+import { ConfirmDialog } from './ConfirmDialog';
 import {
   verifyLicenseWithCloud,
   syncPunchToCloud,
@@ -484,12 +485,17 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
     setMobileTab('home');
   };
 
+  const [confirmUnlinkOpen, setConfirmUnlinkOpen] = useState(false);
+
   const handleUnlinkDevice = () => {
-    if (window.confirm('¿Desea desvincular este celular para ingresar otra clave de licencia?')) {
-      localStorage.removeItem('control_horas_device_license');
-      setStoredLicense('');
-      setInputLicense('');
-    }
+    setConfirmUnlinkOpen(true);
+  };
+
+  const executeUnlinkDevice = () => {
+    localStorage.removeItem('control_horas_device_license');
+    setStoredLicense('');
+    setInputLicense('');
+    setConfirmUnlinkOpen(false);
   };
 
   // Start punch flow
@@ -1922,6 +1928,16 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
           onClose={() => setPhotoModalData(null)}
         />
       )}
+
+      <ConfirmDialog
+        open={confirmUnlinkOpen}
+        title="¿Desvincular este celular?"
+        message="Se quitará la licencia guardada en este dispositivo para poder ingresar otra clave."
+        icon="alert"
+        variant="dark"
+        onCancel={() => setConfirmUnlinkOpen(false)}
+        onConfirm={executeUnlinkDevice}
+      />
     </div>
   );
 };

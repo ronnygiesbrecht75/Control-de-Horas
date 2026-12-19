@@ -38,6 +38,7 @@ import {
 import { EmployeeLicenseModal } from './EmployeeLicenseModal';
 import { FaceEnrollModal } from './FaceEnrollModal';
 import { KioskSetupModal } from './KioskSetupModal';
+import { ConfirmDialog } from './ConfirmDialog';
 import { generateLicenseKey } from '../data/mockData';
 
 interface EmployeeManagementViewProps {
@@ -81,6 +82,11 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
   const [editingEmp, setEditingEmp] = useState<Employee | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string>('');
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    message: React.ReactNode;
+    onConfirm: () => void;
+  } | null>(null);
 
   // License & Face Kiosk modal state
   const [selectedLicenseEmp, setSelectedLicenseEmp] = useState<Employee | null>(null);
@@ -839,10 +845,19 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                     </button>
                     <button
                       onClick={() => {
-                        if (confirm(`¿Está seguro de eliminar permanentemente a ${emp.name}?`)) {
-                          onDeleteEmployee(emp.id);
-                          showToast(`Empleado ${emp.name} eliminado.`);
-                        }
+                        setConfirmAction({
+                          title: `¿Eliminar a ${emp.name}?`,
+                          message: (
+                            <>
+                              Se eliminará permanentemente al empleado <strong>{emp.name}</strong> ({emp.role || 'Operario'}).
+                            </>
+                          ),
+                          onConfirm: () => {
+                            onDeleteEmployee(emp.id);
+                            showToast(`Empleado ${emp.name} eliminado.`);
+                            setConfirmAction(null);
+                          }
+                        });
                       }}
                       title="Eliminar empleado"
                       className="p-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
@@ -988,13 +1003,24 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                             <button
                               type="button"
                               onClick={() => {
-                                const updated = formRateHistory.filter((_, idx) => idx !== i);
-                                setFormRateHistory(updated);
-                                const nextRate = getEmployeeRateForDate(
-                                  { ...(editingEmp || {}), hourlyRate, rateHistory: updated } as Employee,
-                                  getTodayDateStr()
-                                );
-                                if (nextRate > 0) setHourlyRate(nextRate);
+                                setConfirmAction({
+                                  title: '¿Quitar esta tarifa del historial?',
+                                  message: (
+                                    <>
+                                      Se quitará la tarifa de <strong>{formatCurrencyWithSymbol(h.rate, currency.symbol, currency.code)}</strong> vigente desde <strong>{formatDateDisplay(h.effectiveDate)}</strong>.
+                                    </>
+                                  ),
+                                  onConfirm: () => {
+                                    const updated = formRateHistory.filter((_, idx) => idx !== i);
+                                    setFormRateHistory(updated);
+                                    const nextRate = getEmployeeRateForDate(
+                                      { ...(editingEmp || {}), hourlyRate, rateHistory: updated } as Employee,
+                                      getTodayDateStr()
+                                    );
+                                    if (nextRate > 0) setHourlyRate(nextRate);
+                                    setConfirmAction(null);
+                                  }
+                                });
                               }}
                               className="text-slate-400 hover:text-slate-900 cursor-pointer ml-0.5"
                               title="Quitar esta tarifa del historial"
@@ -1539,9 +1565,18 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => {
-                                  if (confirm(`¿Eliminar la tarifa de ${formatCurrencyWithSymbol(entry.rate)} vigente desde ${formatDateDisplay(entry.effectiveDate)}?`)) {
-                                    handleDeleteRateFromHistory(idx);
-                                  }
+                                  setConfirmAction({
+                                    title: '¿Eliminar registro de tarifa?',
+                                    message: (
+                                      <>
+                                        Se eliminará la tarifa de <strong>{formatCurrencyWithSymbol(entry.rate, currency.symbol, currency.code)}</strong> vigente desde <strong>{formatDateDisplay(entry.effectiveDate)}</strong>.
+                                      </>
+                                    ),
+                                    onConfirm: () => {
+                                      handleDeleteRateFromHistory(idx);
+                                      setConfirmAction(null);
+                                    }
+                                  });
                                 }}
                                 title="Eliminar registro de tarifa"
                                 className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
@@ -1843,7 +1878,20 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                             )}
                             <button
                               type="button"
-                              onClick={() => handleDeleteVacation(vac.id)}
+                              onClick={() =>
+                                setConfirmAction({
+                                  title: '¿Eliminar registro de vacaciones?',
+                                  message: (
+                                    <>
+                                      Se eliminará el registro de vacaciones del <strong>{formatDateDisplay(vac.startDate)}</strong> al <strong>{formatDateDisplay(vac.endDate)}</strong>.
+                                    </>
+                                  ),
+                                  onConfirm: () => {
+                                    handleDeleteVacation(vac.id);
+                                    setConfirmAction(null);
+                                  }
+                                })
+                              }
                               className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
                               title="Eliminar registro"
                             >
@@ -1870,6 +1918,14 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title || ''}
+        message={confirmAction?.message}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => confirmAction?.onConfirm()}
+      />
     </div>
   );
 };

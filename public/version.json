@@ -1,5 +1,5 @@
 {
-  "version": "1.28",
-  "buildDate": "2026-12-30T10:46:00Z",
-  "description": "Versión 1.28: Limpieza de subtítulos y etiquetas del menú lateral, PDFs y recibos en blanco y negro puro sin rellenos de color, y número de recibo solo numérico sin letras."
+  "version": "1.29",
+  "buildDate": "2026-12-30T11:30:00Z",
+  "description": "Versión 1.29: Nuevo diseño de recibos con tipografía fina clásica en negro puro, esquinas redondeadas, tabla de horas sin líneas horizontales entre filas, opción para activar/desactivar firmas, texto ORIGINAL/COPIA abajo a la izquierda, fechas limpias en alemán y aguinaldo siempre calculado por horas trabajadas."
 }

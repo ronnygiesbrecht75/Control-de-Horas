@@ -956,7 +956,7 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
             </div>
 
             {/* Printable Content */}
-            <div className="space-y-4 bg-white text-black">
+            <div className="space-y-4 bg-white text-[#000000] font-['Times_New_Roman',Times,Georgia,serif] font-normal">
               <div className="flex items-center justify-between gap-4 border-b-2 border-black pb-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <img
@@ -965,12 +965,12 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
                     className="h-12 sm:h-14 w-auto object-contain shrink-0"
                   />
                   <div className="min-w-0">
-                    <h1 className="text-lg sm:text-xl font-extrabold text-black uppercase tracking-tight">
+                    <h1 className="text-lg sm:text-xl font-bold text-[#000000] uppercase tracking-tight">
                       {receiptLanguage === 'de'
                         ? 'JAHRESGRATIFIKATION / AGUINALDO'
                         : 'RECIBO DE PAGO DE AGUINALDO'}
                     </h1>
-                    <p className="text-[11px] font-semibold text-black mt-0.5">
+                    <p className="text-xs font-normal text-[#000000] mt-0.5">
                       {receiptLanguage === 'de'
                         ? 'Gesetz Nr. 213/93 · Art. 243–245 Arbeitsgesetzbuch Paraguay'
                         : 'Ley N° 213/93 · Art. 243, 244 y 245 del Código Laboral del Paraguay'}
@@ -978,38 +978,38 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <span className="inline-block font-mono text-xs font-bold px-2.5 py-1 bg-white text-black border border-black rounded-sm">
+                  <span className="inline-block text-xs font-semibold px-2.5 py-1 bg-white text-[#000000] border border-black rounded-sm tabular-nums">
                     AGU-{activeReceipt.year}
                   </span>
-                  <p className="text-[11px] text-black mt-1 tabular-nums">
+                  <p className="text-xs text-[#000000] mt-1 tabular-nums">
                     {receiptLanguage === 'de' ? 'Datum: ' : 'Fecha: '}
-                    <strong>{formatDateDisplay(activeReceipt.record.paidAt || getTodayDateStr())}</strong>
+                    <span className="font-semibold">{formatDateDisplay(activeReceipt.record.paidAt || getTodayDateStr())}</span>
                   </p>
                 </div>
               </div>
 
               {/* Employee Details */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-3.5 border border-black rounded-md text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-3.5 border border-black rounded-md text-[13px]">
                 <div>
-                  <span className="block text-[10px] font-bold uppercase text-black">
+                  <span className="block text-[11px] font-semibold uppercase text-[#000000]">
                     {receiptLanguage === 'de' ? 'Mitarbeiter' : 'Empleado'}
                   </span>
-                  <p className="font-extrabold text-black text-sm mt-0.5">
+                  <p className="font-bold text-[#000000] text-sm mt-0.5">
                     {activeReceipt.employee.code ? `#${activeReceipt.employee.code} ` : ''}
                     {activeReceipt.employee.name}
                   </p>
                   {activeReceipt.employee.role && (
-                    <p className="text-black">{activeReceipt.employee.role}</p>
+                    <p className="text-[#000000] font-normal">{activeReceipt.employee.role}</p>
                   )}
                 </div>
                 <div>
-                  <span className="block text-[10px] font-bold uppercase text-black">
+                  <span className="block text-[11px] font-semibold uppercase text-[#000000]">
                     {receiptLanguage === 'de' ? 'Zeitraum & Zahlungsart' : 'Período y Forma de Pago'}
                   </span>
-                  <p className="font-bold text-black mt-0.5 tabular-nums">
+                  <p className="font-normal text-[#000000] mt-0.5 tabular-nums">
                     {formatDateDisplay(activeReceipt.periodStart)} – {formatDateDisplay(activeReceipt.periodEnd)}
                   </p>
-                  <p className="text-black">
+                  <p className="text-[#000000] font-normal">
                     {activeReceipt.isProportional
                       ? receiptLanguage === 'de'
                         ? 'Anteilig (Art. 244)'
@@ -1029,31 +1029,31 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
 
               {/* 12-Month Summary Table */}
               <div className="border border-black rounded-md overflow-hidden bg-white">
-                <table className="w-full text-left border-collapse text-xs text-black">
+                <table className="w-full text-left border-collapse text-xs text-[#000000]">
                   <thead>
-                    <tr className="bg-white border-b border-black text-[11px] font-bold text-black">
-                      <th className="py-1 px-2.5">{receiptLanguage === 'de' ? 'Monat' : 'Mes'}</th>
-                      <th className="py-1 px-2.5 text-right">{receiptLanguage === 'de' ? 'Summe' : 'Remuneración Computable'}</th>
-                      <th className="py-1 px-2.5 border-l border-black">{receiptLanguage === 'de' ? 'Monat' : 'Mes'}</th>
-                      <th className="py-1 px-2.5 text-right">{receiptLanguage === 'de' ? 'Summe' : 'Remuneración Computable'}</th>
+                    <tr className="bg-white border-b border-black text-xs font-semibold text-[#000000]">
+                      <th className="py-1 px-2.5 font-semibold">{receiptLanguage === 'de' ? 'Monat' : 'Mes'}</th>
+                      <th className="py-1 px-2.5 text-right font-semibold">{receiptLanguage === 'de' ? 'Summe' : 'Remuneración Computable'}</th>
+                      <th className="py-1 px-2.5 border-l border-black font-semibold">{receiptLanguage === 'de' ? 'Monat' : 'Mes'}</th>
+                      <th className="py-1 px-2.5 text-right font-semibold">{receiptLanguage === 'de' ? 'Summe' : 'Remuneración Computable'}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-black">
+                  <tbody className="font-normal">
                     {[0, 1, 2, 3, 4, 5].map((i) => {
                       const left = activeReceipt.months[i];
                       const right = activeReceipt.months[i + 6];
                       return (
                         <tr key={i} className="bg-white">
-                          <td className="py-1 px-2.5 font-semibold text-black">
+                          <td className="py-1 px-2.5 font-normal text-[#000000]">
                             {receiptLanguage === 'de' ? MONTH_NAMES_DE[i] : left.monthName}
                           </td>
-                          <td className="py-1 px-2.5 text-right font-mono tabular-nums text-black">
+                          <td className="py-1 px-2.5 text-right font-normal tabular-nums text-[#000000]">
                             {fmt(left.computableTotal)}
                           </td>
-                          <td className="py-1 px-2.5 border-l border-black font-semibold text-black">
+                          <td className="py-1 px-2.5 border-l border-black font-normal text-[#000000]">
                             {receiptLanguage === 'de' ? MONTH_NAMES_DE[i + 6] : right.monthName}
                           </td>
-                          <td className="py-1 px-2.5 text-right font-mono tabular-nums text-black">
+                          <td className="py-1 px-2.5 text-right font-normal tabular-nums text-[#000000]">
                             {fmt(right.computableTotal)}
                           </td>
                         </tr>

@@ -1,5 +1,5 @@
 {
-  "version": "1.25",
-  "buildDate": "2026-12-19T01:39:00Z",
-  "description": "Versión 1.25: Confirmación Cancelar/Aceptar en todos los botones de eliminar, nueva vista en cuadros para Ex Empleados con secciones exclusivas (Ex Empleados, Aguinaldo y Recibos de Pagos) separadas de empleados activos, y limpieza visual en Planilla Mensual."
+  "version": "1.26",
+  "buildDate": "2026-12-30T06:58:48Z",
+  "description": "Versión 1.26: Nuevo diseño de recibos en blanco y negro (logo en color) preparado para hoja A4 con detalle de horas registradas, datos de empresa editables, campo N° de CI en empleados y 4 formatos de impresión (1 hoja, 2 hojas Original+Copia, 2 en 1 y media hoja)."
 }

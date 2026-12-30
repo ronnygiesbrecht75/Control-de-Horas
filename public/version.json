@@ -1,5 +1,5 @@
 {
-  "version": "1.27",
-  "buildDate": "2026-12-30T10:12:40Z",
-  "description": "Versión 1.27: Corrección de impresión de recibos (ahora imprime solo el recibo en A4 sin cortes ni hojas extra) y nuevo sistema de actualización automática híbrida con GitHub Releases (.blockmap diferencial + Plan B directo .exe + respaldo web)."
+  "version": "1.28",
+  "buildDate": "2026-12-30T10:46:00Z",
+  "description": "Versión 1.28: Limpieza de subtítulos y etiquetas del menú lateral, PDFs y recibos en blanco y negro puro sin rellenos de color, y número de recibo solo numérico sin letras."
 }

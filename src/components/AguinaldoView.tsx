@@ -15,7 +15,6 @@ import {
 } from '../utils/timeUtils';
 import {
   AguinaldoEmployeeSummary,
-  AguinaldoSourceMode,
   MONTH_NAMES_DE,
   buildAguinaldoWhatsAppMessage,
   calculateEmployeeAguinaldoYear,
@@ -40,7 +39,6 @@ import {
   Download,
   FileText,
   Globe,
-  Info,
   Landmark,
   MessageCircle,
   Phone,
@@ -106,13 +104,6 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
     message: React.ReactNode;
     onConfirm: () => void;
   } | null>(null);
-  const [sourceMode, setSourceMode] = useState<AguinaldoSourceMode>(() => {
-    try {
-      return (localStorage.getItem('aguinaldo_source_mode') as AguinaldoSourceMode) || 'auto';
-    } catch {
-      return 'auto';
-    }
-  });
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [aguinaldoMap, setAguinaldoMap] = useState<Record<string, AguinaldoYearRecord>>(() =>
     loadAguinaldoRecords()
@@ -126,6 +117,27 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
       return 'es';
     }
   });
+
+  const [showSignatures, setShowSignatures] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('receipt_show_signatures_pref');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  const handleToggleSignatures = () => {
+    setShowSignatures((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('receipt_show_signatures_pref', String(next));
+      } catch {
+        // safe fallback
+      }
+      return next;
+    });
+  };
 
   // Modals
   const [detailEmpId, setDetailEmpId] = useState<string | null>(null);
@@ -156,15 +168,6 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
     }
     onConsumeInitialEmployee?.();
   }, [initialEmployeeId, employees, currentYear, onConsumeInitialEmployee]);
-
-  const handleSetSourceMode = (mode: AguinaldoSourceMode) => {
-    setSourceMode(mode);
-    try {
-      localStorage.setItem('aguinaldo_source_mode', mode);
-    } catch {
-      // ignore
-    }
-  };
 
   const handleSetLanguage = (lang: 'es' | 'de') => {
     setReceiptLanguage(lang);
@@ -217,11 +220,11 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
         records,
         adjustments,
         receipts,
-        sourceMode,
+        sourceMode: 'auto',
         savedRecord: aguinaldoMap[key]
       });
     });
-  }, [eligibleEmployees, selectedYear, records, adjustments, receipts, sourceMode, aguinaldoMap]);
+  }, [eligibleEmployees, selectedYear, records, adjustments, receipts, aguinaldoMap]);
 
   const filteredSummaries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -457,9 +460,6 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
                   {employeeScope === 'ex' ? 'Aguinaldo · Ex Empleados' : 'Aguinaldo'}
                 </h2>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
-                  Ley N° 213/93 · Art. 243–245
-                </span>
               </div>
             </div>
           </div>
@@ -486,32 +486,6 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
                 title="Año siguiente"
               >
                 <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Source Mode Toggle */}
-            <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-300 h-9">
-              <button
-                type="button"
-                onClick={() => handleSetSourceMode('auto')}
-                className={`px-2.5 h-full rounded-md text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  sourceMode === 'auto'
-                    ? 'bg-blue-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Por Horas
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSetSourceMode('receipts')}
-                className={`px-2.5 h-full rounded-md text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                  sourceMode === 'receipts'
-                    ? 'bg-blue-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Por Recibos
               </button>
             </div>
 
@@ -548,9 +522,6 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
             <p className="text-lg sm:text-xl font-black text-slate-900 font-mono tabular-nums mt-0.5">
               {fmt(kpis.totalRemuneration)}
             </p>
-            <span className="text-[11px] text-slate-500">
-              {sourceMode === 'auto' ? 'Horas + H. Extra + Bonos' : 'Según recibos guardados'}
-            </span>
           </div>
 
           <div className="p-3.5 sm:px-5 bg-blue-600 text-white">
@@ -560,9 +531,6 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
             <p className="text-lg sm:text-xl font-black font-mono tabular-nums mt-0.5">
               {fmt(kpis.totalAguinaldo)}
             </p>
-            <span className="text-[11px] text-blue-100">
-              Sin descuento IPS · Inembargable
-            </span>
           </div>
 
           <div className="p-3.5 sm:px-5 bg-emerald-50/70">
@@ -589,13 +557,6 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
               placeholder="Buscar empleado por nombre o código..."
               className="w-full h-8 pl-8 pr-3 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 focus:outline-none"
             />
-          </div>
-
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
-            <Info className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            <span>
-              <strong>Ley Paraguay:</strong> Suma salarios, h. extras y comisiones ÷ 12. Excluye bonificación familiar, viáticos y adelantos. No lleva IPS (9%).
-            </span>
           </div>
         </div>
 
@@ -802,7 +763,7 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
                       <th className="py-1.5 px-2.5 whitespace-nowrap">Mes</th>
                       <th className="py-1.5 px-2 text-center whitespace-nowrap">Días / Hs</th>
                       <th className="py-1.5 px-2 text-right whitespace-nowrap">
-                        {sourceMode === 'receipts' ? 'Recibos' : 'Horas (Auto)'}
+                        Horas (Auto)
                       </th>
                       <th className="py-1.5 px-2 text-right whitespace-nowrap">H. Extra + Bonos</th>
                       <th className="py-1.5 px-2 text-right whitespace-nowrap">Monto Manual (opc.)</th>
@@ -965,6 +926,17 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-300 rounded-xl px-2.5 py-1.5 cursor-pointer select-none hover:bg-slate-200 transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={showSignatures}
+                    onChange={handleToggleSignatures}
+                    className="w-3.5 h-3.5 accent-blue-600 cursor-pointer"
+                  />
+                  <span>
+                    {receiptLanguage === 'de' ? 'Unterschriftszeilen' : 'Líneas de firma'}
+                  </span>
+                </label>
                 <button
                   type="button"
                   onClick={() => window.print()}
@@ -984,8 +956,8 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
             </div>
 
             {/* Printable Content */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-4 border-b-2 border-slate-900 pb-3">
+            <div className="space-y-4 bg-white text-black">
+              <div className="flex items-center justify-between gap-4 border-b-2 border-black pb-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <img
                     src={companyLogoUrl}
@@ -993,12 +965,12 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
                     className="h-12 sm:h-14 w-auto object-contain shrink-0"
                   />
                   <div className="min-w-0">
-                    <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 uppercase tracking-tight">
+                    <h1 className="text-lg sm:text-xl font-extrabold text-black uppercase tracking-tight">
                       {receiptLanguage === 'de'
                         ? 'JAHRESGRATIFIKATION / AGUINALDO'
                         : 'RECIBO DE PAGO DE AGUINALDO'}
                     </h1>
-                    <p className="text-[11px] font-semibold text-slate-600 mt-0.5">
+                    <p className="text-[11px] font-semibold text-black mt-0.5">
                       {receiptLanguage === 'de'
                         ? 'Gesetz Nr. 213/93 · Art. 243–245 Arbeitsgesetzbuch Paraguay'
                         : 'Ley N° 213/93 · Art. 243, 244 y 245 del Código Laboral del Paraguay'}
@@ -1006,10 +978,10 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <span className="inline-block font-mono text-xs font-bold px-2.5 py-1 bg-slate-100 text-slate-900 rounded-lg border border-slate-300">
+                  <span className="inline-block font-mono text-xs font-bold px-2.5 py-1 bg-white text-black border border-black rounded-sm">
                     AGU-{activeReceipt.year}
                   </span>
-                  <p className="text-[11px] text-slate-600 mt-1 tabular-nums">
+                  <p className="text-[11px] text-black mt-1 tabular-nums">
                     {receiptLanguage === 'de' ? 'Datum: ' : 'Fecha: '}
                     <strong>{formatDateDisplay(activeReceipt.record.paidAt || getTodayDateStr())}</strong>
                   </p>
@@ -1017,27 +989,27 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
               </div>
 
               {/* Employee Details */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-300 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-3.5 border border-black rounded-md text-xs">
                 <div>
-                  <span className="block text-[10px] font-bold uppercase text-slate-500">
+                  <span className="block text-[10px] font-bold uppercase text-black">
                     {receiptLanguage === 'de' ? 'Mitarbeiter' : 'Empleado'}
                   </span>
-                  <p className="font-extrabold text-slate-900 text-sm mt-0.5">
+                  <p className="font-extrabold text-black text-sm mt-0.5">
                     {activeReceipt.employee.code ? `#${activeReceipt.employee.code} ` : ''}
                     {activeReceipt.employee.name}
                   </p>
                   {activeReceipt.employee.role && (
-                    <p className="text-slate-600">{activeReceipt.employee.role}</p>
+                    <p className="text-black">{activeReceipt.employee.role}</p>
                   )}
                 </div>
                 <div>
-                  <span className="block text-[10px] font-bold uppercase text-slate-500">
+                  <span className="block text-[10px] font-bold uppercase text-black">
                     {receiptLanguage === 'de' ? 'Zeitraum & Zahlungsart' : 'Período y Forma de Pago'}
                   </span>
-                  <p className="font-bold text-slate-900 mt-0.5 tabular-nums">
+                  <p className="font-bold text-black mt-0.5 tabular-nums">
                     {formatDateDisplay(activeReceipt.periodStart)} – {formatDateDisplay(activeReceipt.periodEnd)}
                   </p>
-                  <p className="text-slate-600">
+                  <p className="text-black">
                     {activeReceipt.isProportional
                       ? receiptLanguage === 'de'
                         ? 'Anteilig (Art. 244)'
@@ -1056,62 +1028,64 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
               </div>
 
               {/* 12-Month Summary Table */}
-              <table className="w-full text-left border-collapse text-xs border border-slate-300">
-                <thead>
-                  <tr className="bg-slate-100 border-b border-slate-300 text-[11px] font-bold text-slate-700">
-                    <th className="py-1 px-2.5">{receiptLanguage === 'de' ? 'Monat' : 'Mes'}</th>
-                    <th className="py-1 px-2.5 text-right">{receiptLanguage === 'de' ? 'Summe' : 'Remuneración Computable'}</th>
-                    <th className="py-1 px-2.5 border-l border-slate-300">{receiptLanguage === 'de' ? 'Monat' : 'Mes'}</th>
-                    <th className="py-1 px-2.5 text-right">{receiptLanguage === 'de' ? 'Summe' : 'Remuneración Computable'}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {[0, 1, 2, 3, 4, 5].map((i) => {
-                    const left = activeReceipt.months[i];
-                    const right = activeReceipt.months[i + 6];
-                    return (
-                      <tr key={i}>
-                        <td className="py-1 px-2.5 font-semibold text-slate-800">
-                          {receiptLanguage === 'de' ? MONTH_NAMES_DE[i] : left.monthName}
-                        </td>
-                        <td className="py-1 px-2.5 text-right font-mono tabular-nums text-slate-900">
-                          {fmt(left.computableTotal)}
-                        </td>
-                        <td className="py-1 px-2.5 border-l border-slate-300 font-semibold text-slate-800">
-                          {receiptLanguage === 'de' ? MONTH_NAMES_DE[i + 6] : right.monthName}
-                        </td>
-                        <td className="py-1 px-2.5 text-right font-mono tabular-nums text-slate-900">
-                          {fmt(right.computableTotal)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="border border-black rounded-md overflow-hidden bg-white">
+                <table className="w-full text-left border-collapse text-xs text-black">
+                  <thead>
+                    <tr className="bg-white border-b border-black text-[11px] font-bold text-black">
+                      <th className="py-1 px-2.5">{receiptLanguage === 'de' ? 'Monat' : 'Mes'}</th>
+                      <th className="py-1 px-2.5 text-right">{receiptLanguage === 'de' ? 'Summe' : 'Remuneración Computable'}</th>
+                      <th className="py-1 px-2.5 border-l border-black">{receiptLanguage === 'de' ? 'Monat' : 'Mes'}</th>
+                      <th className="py-1 px-2.5 text-right">{receiptLanguage === 'de' ? 'Summe' : 'Remuneración Computable'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-black">
+                    {[0, 1, 2, 3, 4, 5].map((i) => {
+                      const left = activeReceipt.months[i];
+                      const right = activeReceipt.months[i + 6];
+                      return (
+                        <tr key={i} className="bg-white">
+                          <td className="py-1 px-2.5 font-semibold text-black">
+                            {receiptLanguage === 'de' ? MONTH_NAMES_DE[i] : left.monthName}
+                          </td>
+                          <td className="py-1 px-2.5 text-right font-mono tabular-nums text-black">
+                            {fmt(left.computableTotal)}
+                          </td>
+                          <td className="py-1 px-2.5 border-l border-black font-semibold text-black">
+                            {receiptLanguage === 'de' ? MONTH_NAMES_DE[i + 6] : right.monthName}
+                          </td>
+                          <td className="py-1 px-2.5 text-right font-mono tabular-nums text-black">
+                            {fmt(right.computableTotal)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
 
               {/* Totals Box */}
-              <div className="border-2 border-slate-900 rounded-xl overflow-hidden">
-                <div className="flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-300 text-xs">
-                  <span className="font-semibold text-slate-700">
+              <div className="border-2 border-black rounded-md overflow-hidden bg-white text-black">
+                <div className="flex items-center justify-between px-4 py-2 bg-white border-b border-black text-xs">
+                  <span className="font-semibold text-black">
                     {receiptLanguage === 'de'
                       ? `Summe der Jahresvergütung (${activeReceipt.year})`
                       : `Total de remuneraciones devengadas (${activeReceipt.year})`}
                   </span>
-                  <span className="font-mono font-bold tabular-nums text-slate-900">
+                  <span className="font-mono font-bold tabular-nums text-black">
                     {fmt(activeReceipt.totalRemunerationYear)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-300 text-xs">
-                  <span className="font-semibold text-slate-700">
+                <div className="flex items-center justify-between px-4 py-2 bg-white border-b border-black text-xs">
+                  <span className="font-semibold text-black">
                     {receiptLanguage === 'de'
                       ? 'Abzug IPS (9%) / Pfändungen (Art. 245)'
                       : 'Descuento IPS (9%) / Embargos (Art. 245)'}
                   </span>
-                  <span className="font-mono font-bold text-emerald-700">
+                  <span className="font-mono font-bold text-black">
                     {receiptLanguage === 'de' ? '0 (Befreit)' : '0 (Exento)'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between px-4 py-3 bg-slate-900 text-white">
+                <div className="flex items-center justify-between px-4 py-3 bg-white text-black border-t border-black">
                   <span className="font-extrabold text-sm uppercase tracking-wide">
                     {receiptLanguage === 'de'
                       ? 'AGUINALDO ZU ZAHLEN (÷ 12)'
@@ -1123,21 +1097,23 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
                 </div>
               </div>
 
-              <p className="text-[10.5px] text-slate-600 leading-snug">
+              <p className="text-[10.5px] text-black leading-snug">
                 {receiptLanguage === 'de'
                   ? 'Der Empfänger bestätigt den vollständigen Erhalt der oben genannten Jahresgratifikation (Aguinaldo) gemäß Art. 243–245 des paraguayischen Arbeitsgesetzbuches.'
                   : 'Dejo constancia de haber recibido íntegramente el importe arriba indicado en concepto de Aguinaldo correspondiente al ejercicio mencionado, conforme a los artículos 243, 244 y 245 del Código Laboral del Paraguay (inembargable y exento de aporte IPS).'}
               </p>
 
               {/* Signatures */}
-              <div className="grid grid-cols-2 gap-8 pt-10 text-center text-xs">
-                <div className="border-t border-slate-800 pt-1.5 font-semibold text-slate-700">
-                  {receiptLanguage === 'de' ? 'Unterschrift Arbeitgeber' : 'Firma del Empleador'}
+              {showSignatures && (
+                <div className="grid grid-cols-2 gap-8 pt-10 text-center text-xs">
+                  <div className="border-t border-black pt-1.5 font-semibold text-black">
+                    {receiptLanguage === 'de' ? 'Unterschrift Arbeitgeber' : 'Firma del Empleador'}
+                  </div>
+                  <div className="border-t border-black pt-1.5 font-semibold text-black">
+                    {receiptLanguage === 'de' ? 'Unterschrift Mitarbeiter' : 'Firma del Empleado'}
+                  </div>
                 </div>
-                <div className="border-t border-slate-800 pt-1.5 font-semibold text-slate-700">
-                  {receiptLanguage === 'de' ? 'Unterschrift Mitarbeiter' : 'Firma del Empleado'}
-                </div>
-              </div>
+              )}
             </div>
           </div>
         </div>

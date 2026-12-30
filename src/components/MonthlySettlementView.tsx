@@ -29,6 +29,7 @@ import {
   OvertimeBonusSummary
 } from '../utils/timeUtils';
 import { useCompanyLogo } from '../utils/companyLogo';
+import { formatReceiptNumberOnly } from './MonochromeReceiptSheet';
 import { 
   DollarSign, 
   Calendar as CalendarIcon, 
@@ -720,7 +721,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
       }
     });
     const nextNum = Math.max(maxNum + 1, paymentReceipts.length + 1);
-    return `REC-${String(nextNum).padStart(4, '0')}`;
+    return String(nextNum).padStart(4, '0');
   };
 
   const handleConfirmSaveReceipt = (e: React.FormEvent) => {
@@ -793,7 +794,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
           <div className="flex items-center gap-2.5 text-emerald-900">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
             <div>
-              <span className="font-bold">Recibo {savedReceiptBanner.receiptNumber} guardado</span>
+              <span className="font-bold">Recibo {formatReceiptNumberOnly(savedReceiptBanner.receiptNumber)} guardado</span>
               <span className="text-emerald-700 mx-1.5">·</span>
               <span>{savedReceiptBanner.employeeName}</span>
               <span className="text-emerald-700 mx-1.5">·</span>
@@ -1254,7 +1255,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                                 </div>
                                 {day.receiptNumber && (
                                   <div className="text-[10px] font-mono text-emerald-700 truncate">
-                                    {day.receiptNumber}
+                                    {formatReceiptNumberOnly(day.receiptNumber)}
                                   </div>
                                 )}
                               </div>
@@ -1485,9 +1486,9 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
             </div>
 
             {/* RECEIPT CONTENT (This prints cleanly) */}
-            <div className="space-y-6">
+            <div className="space-y-6 bg-white text-black">
               {/* Receipt Header */}
-              <div className="flex items-center justify-between gap-4 border-b-2 border-slate-900 pb-4">
+              <div className="flex items-center justify-between gap-4 border-b-2 border-black pb-4">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <img
                     src={companyLogoUrl}
@@ -1495,14 +1496,14 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                     className="h-12 sm:h-14 w-auto object-contain shrink-0"
                   />
                   <div className="min-w-0">
-                    <h1 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight">
+                    <h1 className="text-xl font-extrabold text-black uppercase tracking-tight">
                       {receiptLanguage === 'de'
                         ? 'LOHN- UND STUNDENABRECHNUNG'
                         : 'LIQUIDACIÓN Y ARREGLO DE HORAS'}
                     </h1>
-                    <p className="text-xs font-semibold text-slate-600 mt-0.5">
+                    <p className="text-xs font-semibold text-black mt-0.5">
                       {receiptLanguage === 'de' ? 'Abrechnungszeitraum: ' : 'Período: '}
-                      <span className="text-slate-900 font-bold">
+                      <span className="text-black font-bold">
                         {receiptLanguage === 'de'
                           ? getGermanPeriodLabel(currentPeriodConfig, monthStr)
                           : currentPeriodConfig.label}
@@ -1511,10 +1512,10 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="inline-block text-xs font-bold px-2.5 py-1 bg-slate-100 text-slate-800 rounded-lg border border-slate-300 uppercase">
+                  <span className="inline-block text-xs font-bold px-2.5 py-1 bg-white text-black border border-black rounded-sm uppercase">
                     {receiptLanguage === 'de' ? 'ZAHLUNGSBELEG' : 'COMPROBANTE DE PAGO'}
                   </span>
-                  <p className="text-[11px] text-slate-500 mt-1">
+                  <p className="text-[11px] text-black mt-1">
                     {receiptLanguage === 'de'
                       ? `Ausstellungsdatum: ${new Date().toLocaleDateString('de-DE')}`
                       : `Fecha de emisión: ${new Date().toLocaleDateString('es')}`}
@@ -1523,37 +1524,37 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
               </div>
 
               {/* Employee & Compensation Details box */}
-              <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-300 text-xs">
+              <div className="grid grid-cols-2 gap-4 bg-white p-4 border border-black rounded-md text-xs">
                 <div>
-                  <span className="block text-[11px] font-bold uppercase text-slate-400">
+                  <span className="block text-[11px] font-bold uppercase text-black">
                     {receiptLanguage === 'de' ? 'Mitarbeiterdaten' : 'Datos del Empleado'}
                   </span>
-                  <p className="font-bold text-slate-900 text-sm mt-0.5">{selectedReceiptEmp.name}</p>
-                  <p className="text-blue-700 font-semibold mt-0.5">
+                  <p className="font-bold text-black text-sm mt-0.5">{selectedReceiptEmp.name}</p>
+                  <p className="text-black font-semibold mt-0.5">
                     {receiptLanguage === 'de'
                       ? `Zahlungsmodus: ${selectedReceiptEmp.paymentFrequency === 'quincenal' ? '14-tägig (Quincenal)' : 'Monatlich (Mensual)'}`
                       : `Modalidad: ${selectedReceiptEmp.paymentFrequency === 'quincenal' ? 'Quincenal (Cada 15 días)' : 'Mensual (Cada 30 días)'}`}
                   </p>
                   {selectedReceiptEmp.phone && (
-                    <p className="text-slate-500 mt-0.5 flex items-center gap-1">
-                      <Phone className="w-3 h-3 text-slate-400" />
+                    <p className="text-black mt-0.5 flex items-center gap-1">
+                      <Phone className="w-3 h-3 text-black" />
                       {selectedReceiptEmp.phone}
                     </p>
                   )}
                 </div>
                 <div>
-                  <span className="block text-[11px] font-bold uppercase text-slate-400">
+                  <span className="block text-[11px] font-bold uppercase text-black">
                     {receiptLanguage === 'de' ? 'Gehaltskonditionen' : 'Condiciones Salariales'}
                   </span>
-                  <p className="text-slate-700 font-medium mt-0.5">
+                  <p className="text-black font-medium mt-0.5">
                     {receiptLanguage === 'de' ? 'Vereinbarter Stundensatz: ' : 'Tarifa pactada: '}
-                    <strong className="text-slate-900">
+                    <strong className="text-black">
                       {formatCurrencyWithSymbol(selectedReceiptEmp.hourlyRate, currency.symbol, currency.code)}{' '}
                       {receiptLanguage === 'de' ? 'pro Std.' : 'por hora'}
                     </strong>
                   </p>
                   {selectedReceiptEmp.monthlyBaseSalary && (
-                    <p className="text-slate-500 mt-0.5">
+                    <p className="text-black mt-0.5">
                       {receiptLanguage === 'de' ? 'Monatliches Grundgehalt: ' : 'Sueldo mensual base: '}
                       {formatCurrencyWithSymbol(selectedReceiptEmp.monthlyBaseSalary, currency.symbol, currency.code)}
                     </p>
@@ -1572,16 +1573,17 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
 
                 return (
                   <div className="space-y-4">
-                    <table className="w-full text-left text-xs border-collapse">
+                    <div className="border border-black rounded-md overflow-hidden bg-white">
+                    <table className="w-full text-left text-xs border-collapse text-black">
                       <thead>
-                        <tr className="bg-slate-100 border-b border-slate-300 text-slate-700 font-bold uppercase">
-                          <th className="py-2.5 px-3">
+                        <tr className="bg-white border-b border-black text-black font-bold uppercase">
+                          <th className="py-2.5 px-3 border-r border-black">
                             {receiptLanguage === 'de' ? 'Bezeichnung' : 'Concepto'}
                           </th>
-                          <th className="py-2.5 px-3 text-center">
+                          <th className="py-2.5 px-3 text-center border-r border-black">
                             {receiptLanguage === 'de' ? 'Menge' : 'Cantidad'}
                           </th>
-                          <th className="py-2.5 px-3 text-right">
+                          <th className="py-2.5 px-3 text-right border-r border-black">
                             {receiptLanguage === 'de' ? 'Einheitspreis' : 'Valor Unitario'}
                           </th>
                           <th className="py-2.5 px-3 text-right">
@@ -1589,78 +1591,78 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-300">
-                        <tr>
-                          <td className="py-2.5 px-3 font-semibold text-slate-900">
+                      <tbody className="divide-y divide-black">
+                        <tr className="bg-white">
+                          <td className="py-2.5 px-3 font-semibold text-black border-r border-black">
                             {receiptLanguage === 'de'
                               ? `Geleistete Arbeitsstunden im Zeitraum (${stats.daysWorked} Tage)`
                               : `Horas Trabajadas en el Período (${stats.daysWorked} días)`}
                           </td>
-                          <td className="py-2.5 px-3 text-center font-bold text-blue-700">
+                          <td className="py-2.5 px-3 text-center font-bold text-black border-r border-black">
                             {stats.totalHours.toFixed(2)} h (
                             {receiptLanguage === 'de'
                               ? formatHoursReadableGerman(stats.totalHours)
                               : formatHoursReadable(stats.totalHours)}
                             )
                           </td>
-                          <td className="py-2.5 px-3 text-right text-slate-600">
+                          <td className="py-2.5 px-3 text-right text-black border-r border-black">
                             {earnings.hasMultipleRates ? (
-                              <span className="text-[10px] font-bold text-blue-800 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 inline-block text-right">
+                              <span className="text-[10px] font-bold text-black bg-white px-1.5 py-0.5 border border-black rounded-sm inline-block text-right">
                                 {earnings.detail}
                               </span>
                             ) : (
                               `${formatCurrencyWithSymbol(selectedReceiptEmp.hourlyRate, currency.symbol, currency.code)} / ${receiptLanguage === 'de' ? 'Std.' : 'h'}`
                             )}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-bold text-slate-900">
+                          <td className="py-2.5 px-3 text-right font-bold text-black">
                             {formatCurrencyWithSymbol(gross, currency.symbol, currency.code)}
                           </td>
                         </tr>
                         {overtime.bonusAmount > 0 && (
-                          <tr className="bg-blue-50/70">
-                            <td className="py-2.5 px-3 font-semibold text-blue-900">
+                          <tr className="bg-white">
+                            <td className="py-2.5 px-3 font-semibold text-black border-r border-black">
                               {receiptLanguage === 'de'
                                 ? `(+) Überstunden-Bonus (>${overtime.normalHoursPerDay} Std./Tag)`
                                 : `(+) Bono Horas Extra (>${overtime.normalHoursPerDay} h/día)`}
                             </td>
-                            <td className="py-2.5 px-3 text-center font-bold text-blue-800">
+                            <td className="py-2.5 px-3 text-center font-bold text-black border-r border-black">
                               {overtime.extraHours.toFixed(2)} h
                             </td>
-                            <td className="py-2.5 px-3 text-right text-blue-700">
+                            <td className="py-2.5 px-3 text-right text-black border-r border-black">
                               {formatCurrencyWithSymbol(overtime.overtimeBonusRate, currency.symbol, currency.code)} / {receiptLanguage === 'de' ? 'Std.' : 'h'}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-bold text-blue-800">
+                            <td className="py-2.5 px-3 text-right font-bold text-black">
                               + {formatCurrencyWithSymbol(overtime.bonusAmount, currency.symbol, currency.code)}
                             </td>
                           </tr>
                         )}
                         {(adj.bonusAmount || 0) > 0 && (
-                          <tr className="bg-emerald-50/50">
-                            <td className="py-2.5 px-3 font-semibold text-emerald-900" colSpan={3}>
+                          <tr className="bg-white">
+                            <td className="py-2.5 px-3 font-semibold text-black border-r border-black" colSpan={3}>
                               {receiptLanguage === 'de'
                                 ? '(+) Prämien / Boni in diesem Zeitraum'
                                 : '(+) Bonificaciones / Premios de este período'}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-bold text-emerald-700">
+                            <td className="py-2.5 px-3 text-right font-bold text-black">
                               + {formatCurrencyWithSymbol(adj.bonusAmount || 0, currency.symbol, currency.code)}
                             </td>
                           </tr>
                         )}
                         {(adj.advanceAmount || 0) > 0 && (
-                          <tr className="bg-slate-100/80">
-                            <td className="py-2.5 px-3 font-semibold text-slate-800" colSpan={3}>
+                          <tr className="bg-white">
+                            <td className="py-2.5 px-3 font-semibold text-black border-r border-black" colSpan={3}>
                               {receiptLanguage === 'de'
                                 ? '(-) Vorschüsse / Abschlagszahlungen in diesem Zeitraum'
                                 : '(-) Adelantos o retiros a cuenta en este período'}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-bold text-slate-900">
+                            <td className="py-2.5 px-3 text-right font-bold text-black">
                               - {formatCurrencyWithSymbol(adj.advanceAmount || 0, currency.symbol, currency.code)}
                             </td>
                           </tr>
                         )}
                         {(stats.totalProductDeductions || 0) > 0 && (
-                          <tr className="bg-slate-100">
-                            <td className="py-2.5 px-3 font-semibold text-slate-800" colSpan={3}>
+                          <tr className="bg-white">
+                            <td className="py-2.5 px-3 font-semibold text-black border-r border-black" colSpan={3}>
                               <div>
                                 <span>
                                   {receiptLanguage === 'de'
@@ -1668,7 +1670,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                                     : '(-) Retiro de Productos / Descuentos de Carga Diaria'}
                                 </span>
                                 {stats.productDeductionsList.length > 0 && (
-                                  <div className="text-[10.5px] text-slate-600 font-normal mt-1 space-y-0.5 pl-2 border-l-2 border-slate-300">
+                                  <div className="text-[10.5px] text-black font-normal mt-1 space-y-0.5 pl-2 border-l-2 border-black">
                                     {stats.productDeductionsList.map((item, idx) => (
                                       <div key={idx} className="flex justify-between max-w-xs">
                                         <span>• {item.description} ({formatDateShortSpanish(item.dateStr)}):</span>
@@ -1679,29 +1681,30 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
                                 )}
                               </div>
                             </td>
-                            <td className="py-2.5 px-3 text-right font-bold text-slate-900 align-top">
+                            <td className="py-2.5 px-3 text-right font-bold text-black align-top">
                               - {formatCurrencyWithSymbol(stats.totalProductDeductions || 0, currency.symbol, currency.code)}
                             </td>
                           </tr>
                         )}
                       </tbody>
                       <tfoot>
-                        <tr className="bg-slate-900 text-white font-extrabold text-sm">
-                          <td className="py-3 px-3 uppercase" colSpan={3}>
+                        <tr className="bg-white text-black border-t-2 border-black font-extrabold text-sm">
+                          <td className="py-3 px-3 uppercase border-r border-black" colSpan={3}>
                             {receiptLanguage === 'de'
                               ? 'NETTO-AUSZAHLUNGSBETRAG'
                               : `TOTAL NETO A PAGAR (${currentPeriodConfig.shortLabel})`}
                           </td>
-                          <td className="py-3 px-3 text-right text-base text-blue-300 font-black">
+                          <td className="py-3 px-3 text-right text-base text-black font-black">
                             {formatCurrencyWithSymbol(Math.max(0, net), currency.symbol, currency.code)}
                           </td>
                         </tr>
                       </tfoot>
                     </table>
+                    </div>
 
                     {adj.notes && (
-                      <div className="bg-slate-50 p-3 rounded-lg border border-slate-300 text-xs">
-                        <strong className="text-slate-800">
+                      <div className="bg-white p-3 border border-black rounded-md text-xs text-black">
+                        <strong className="text-black">
                           {receiptLanguage === 'de' ? 'Bemerkungen:' : 'Observaciones:'}
                         </strong>{' '}
                         {adj.notes}

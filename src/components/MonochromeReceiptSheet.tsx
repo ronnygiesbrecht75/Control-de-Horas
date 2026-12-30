@@ -23,6 +23,15 @@ export function formatReceiptSheetNumber(receiptNumber?: string): string {
   return receiptNumber;
 }
 
+export function formatReceiptNumberOnly(receiptNumber?: string): string {
+  if (!receiptNumber) return '0001';
+  const match = receiptNumber.match(/(\d+)$/);
+  if (match) {
+    return match[1].padStart(4, '0');
+  }
+  return receiptNumber.replace(/\D+/g, '') || receiptNumber;
+}
+
 export function formatReceiptPeriodRange(
   startDate?: string,
   endDate?: string,
@@ -168,6 +177,7 @@ export interface MonochromeReceiptSheetProps {
   copyLabel: 'ORIGINAL' | 'COPIA';
   language?: 'es' | 'de';
   compact?: boolean;
+  showSignatures?: boolean;
 }
 
 export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
@@ -181,6 +191,7 @@ export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
   copyLabel,
   language = 'es',
   compact = false,
+  showSignatures = true,
 }) => {
   const isDe = language === 'de';
   const displayCompanyName = companyName.trim() || 'Nombre de la Empresa';
@@ -209,9 +220,9 @@ export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
       : 'py-0.5 px-1.5 print:py-[2px] print:leading-tight';
 
   return (
-    <div className={`bg-white text-black ${compact ? 'space-y-1.5 print:space-y-1' : 'space-y-2.5 print:space-y-2'}`}>
+    <div className={`bg-white text-[#000000] ${compact ? 'space-y-1.5 print:space-y-1' : 'space-y-2.5 print:space-y-2'}`}>
       {/* 1. ENCABEZADO 3 COLUMNAS: Izq (Logo en color), Centro (Empresa), Der (Título/Fecha/N°) */}
-      <div className={`${compact ? 'border-[1.5px]' : 'border-2'} border-black grid grid-cols-12 items-stretch`}>
+      <div className={`${compact ? 'border-[1.5px]' : 'border-2'} border-black rounded-md overflow-hidden grid grid-cols-12 items-stretch`}>
         {/* Arriba a la izquierda: Logo EN COLOR */}
         <div
           className={`col-span-3 border-r border-black flex items-center justify-start ${
@@ -232,14 +243,14 @@ export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
           }`}
         >
           <div
-            className={`font-black uppercase tracking-wide text-black leading-tight ${
-              compact ? 'text-[10px]' : 'text-sm sm:text-base'
+            className={`font-black uppercase tracking-wide text-[#000000] leading-tight ${
+              compact ? 'text-[11px]' : 'text-base sm:text-lg'
             }`}
           >
             {displayCompanyName}
           </div>
           {companySubtitle && (
-            <div className={`text-black mt-0.5 leading-snug ${compact ? 'text-[7.5px]' : 'text-[10px]'}`}>
+            <div className={`text-[#000000] font-semibold mt-0.5 leading-snug ${compact ? 'text-[8.5px]' : 'text-[11px]'}`}>
               {companySubtitle}
             </div>
           )}
@@ -252,63 +263,54 @@ export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
           }`}
         >
           <div
-            className={`font-black uppercase tracking-tight leading-tight text-black ${
-              compact ? 'text-[8.5px]' : 'text-xs sm:text-sm'
+            className={`font-black uppercase tracking-tight leading-tight text-[#000000] ${
+              compact ? 'text-[9.5px]' : 'text-sm sm:text-base'
             }`}
           >
             {isDe ? 'Lohnabrechnung' : 'Liquidación de Salario'}
           </div>
-          <div className={`text-black ${compact ? 'text-[8px]' : 'text-[11px]'}`}>
-            <span className="font-semibold">{isDe ? 'Datum:' : 'Fecha:'}</span>{' '}
+          <div className={`text-[#000000] font-semibold ${compact ? 'text-[9px]' : 'text-xs'}`}>
+            <span className="font-bold">{isDe ? 'Datum:' : 'Fecha:'}</span>{' '}
             {formatDateDisplay(receipt.paymentDate)}
           </div>
-          <div className="flex items-center justify-end gap-1 pt-0.5 flex-wrap">
-            <span
-              className={`inline-block border border-black font-bold uppercase tracking-wider text-black ${
-                compact ? 'px-1 py-[1px] text-[6.5px]' : 'px-1.5 py-0.5 text-[9px]'
-              }`}
-            >
-              {isDe ? (copyLabel === 'ORIGINAL' ? 'ORIGINAL' : 'KOPIE') : copyLabel}
-            </span>
-            <span
-              className={`inline-block border border-black font-mono font-black tracking-wider text-black ${
-                compact ? 'px-1.5 py-[1px] text-[8.5px]' : 'px-2 py-0.5 text-xs'
-              }`}
-            >
-              {sheetNumber}
-            </span>
+          <div
+            className={`pt-0.5 text-[#000000] font-mono font-black tracking-wider ${
+              compact ? 'text-[9.5px]' : 'text-sm'
+            }`}
+          >
+            {sheetNumber}
           </div>
         </div>
       </div>
 
       {/* 2. DATOS DEL EMPLEADO Y DEL PAGO */}
-      <div className="border border-black">
+      <div className="border border-black rounded-md overflow-hidden">
         <div
-          className={`bg-slate-200 border-b border-black font-black uppercase tracking-wider text-black ${
-            compact ? 'px-1.5 py-0.5 text-[7.5px]' : 'px-2.5 py-1 text-[10px]'
+          className={`bg-white border-b border-black font-black uppercase tracking-wider text-[#000000] ${
+            compact ? 'px-1.5 py-0.5 text-[8.5px]' : 'px-2.5 py-1 text-[11px]'
           }`}
         >
           {isDe ? 'Mitarbeiter- und Zahlungsdaten' : 'Datos del Empleado y del Pago'}
         </div>
-        <div className={`grid grid-cols-2 divide-x divide-black ${compact ? 'text-[8px]' : 'text-[11px]'}`}>
+        <div className={`grid grid-cols-2 divide-x divide-black text-[#000000] font-semibold ${compact ? 'text-[9px]' : 'text-xs'}`}>
           <div className={compact ? 'px-1.5 py-1 space-y-0.5' : 'px-2.5 py-1.5 space-y-1'}>
             <div>
-              <span className="font-bold">{isDe ? 'Mitarbeiter:' : 'Empleado:'}</span>{' '}
-              <span className="text-black">{receipt.employeeName}</span>
+              <span className="font-black">{isDe ? 'Mitarbeiter:' : 'Empleado:'}</span>{' '}
+              <span className="text-[#000000] font-bold">{receipt.employeeName}</span>
             </div>
             <div>
-              <span className="font-bold">{isDe ? 'Ausweis-Nr. (CI):' : 'N° CI:'}</span>{' '}
-              <span className="font-mono">{displayCi}</span>
+              <span className="font-black">{isDe ? 'Ausweis-Nr. (CI):' : 'N° CI:'}</span>{' '}
+              <span className="font-mono font-bold">{displayCi}</span>
             </div>
           </div>
           <div className={compact ? 'px-1.5 py-1 space-y-0.5' : 'px-2.5 py-1.5 space-y-1'}>
             <div>
-              <span className="font-bold">{isDe ? 'Zahlungszeitraum:' : 'Período de Pago:'}</span>{' '}
-              <span>{periodText}</span>
+              <span className="font-black">{isDe ? 'Zahlungszeitraum:' : 'Período de Pago:'}</span>{' '}
+              <span className="font-bold">{periodText}</span>
             </div>
             <div>
-              <span className="font-bold">{isDe ? 'Zahlungsart:' : 'Forma de Pago:'}</span>{' '}
-              <span>
+              <span className="font-black">{isDe ? 'Zahlungsart:' : 'Forma de Pago:'}</span>{' '}
+              <span className="font-bold">
                 {methodText}
                 {receipt.paymentReference ? ` · ${receipt.paymentReference}` : ''}
               </span>
@@ -318,19 +320,19 @@ export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
       </div>
 
       {/* 3. DETALLE DE HORAS REGISTRADAS */}
-      <div className="border border-black">
+      <div className="border border-black rounded-md overflow-hidden">
         <div
-          className={`bg-slate-200 border-b border-black font-black uppercase tracking-wider text-black ${
-            compact ? 'px-1.5 py-0.5 text-[7.5px]' : 'px-2.5 py-1 text-[10px]'
+          className={`bg-white border-b border-black font-black uppercase tracking-wider text-[#000000] ${
+            compact ? 'px-1.5 py-0.5 text-[8.5px]' : 'px-2.5 py-1 text-[11px]'
           }`}
         >
           {isDe ? 'Aufstellung der Arbeitsstunden' : 'Detalle de Horas Registradas'}
         </div>
-        <table className={`w-full border-collapse text-black ${compact ? 'text-[7px]' : 'text-[10px]'}`}>
+        <table className={`w-full border-collapse text-[#000000] ${compact ? 'text-[8px]' : 'text-[11px]'}`}>
           <thead>
             <tr
-              className={`bg-slate-100 border-b border-black font-bold uppercase ${
-                compact ? 'text-[6.5px]' : 'text-[9px]'
+              className={`bg-white border-b border-black font-black uppercase text-[#000000] ${
+                compact ? 'text-[7.5px]' : 'text-[10px]'
               }`}
             >
               <th className={`${compact ? 'py-0.5 px-1' : 'py-1 px-1.5'} text-left border-r border-black`}>
@@ -356,38 +358,38 @@ export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="font-semibold text-[#000000]">
             {dailyRows.map((row) => (
               <tr
                 key={row.dateStr}
-                className={`border-b border-slate-400 last:border-b-0 ${row.isMuted ? 'bg-slate-100/80' : 'bg-white'}`}
+                className="bg-white"
               >
-                <td className={`${rowPadClass} font-semibold whitespace-nowrap border-r border-black`}>
+                <td className={`${rowPadClass} font-bold whitespace-nowrap border-r border-black`}>
                   {row.fechaLabel}
                 </td>
-                <td className={`${rowPadClass} text-center tabular-nums whitespace-nowrap border-r border-black`}>
+                <td className={`${rowPadClass} text-center font-semibold tabular-nums whitespace-nowrap border-r border-black`}>
                   {row.turno1}
                 </td>
-                <td className={`${rowPadClass} text-center tabular-nums whitespace-nowrap border-r border-black`}>
+                <td className={`${rowPadClass} text-center font-semibold tabular-nums whitespace-nowrap border-r border-black`}>
                   {row.turno2}
                 </td>
-                <td className={`${rowPadClass} text-center tabular-nums whitespace-nowrap border-r border-black`}>
+                <td className={`${rowPadClass} text-center font-semibold tabular-nums whitespace-nowrap border-r border-black`}>
                   {row.salInt}
                 </td>
-                <td className={`${rowPadClass} text-right font-mono tabular-nums whitespace-nowrap border-r border-black`}>
+                <td className={`${rowPadClass} text-right font-mono font-bold tabular-nums whitespace-nowrap border-r border-black`}>
                   {row.horas > 0 ? `${row.horas.toFixed(2)} h` : '-'}
                 </td>
-                <td className={`${rowPadClass} text-right font-mono tabular-nums whitespace-nowrap border-r border-black`}>
+                <td className={`${rowPadClass} text-right font-mono font-semibold tabular-nums whitespace-nowrap border-r border-black`}>
                   {row.horas > 0 ? formatCurrencyWithSymbol(row.tarifa, currency.symbol, currency.code) : '-'}
                 </td>
-                <td className={`${rowPadClass} text-right font-mono font-semibold tabular-nums whitespace-nowrap`}>
+                <td className={`${rowPadClass} text-right font-mono font-bold tabular-nums whitespace-nowrap`}>
                   {row.horas > 0 ? formatCurrencyWithSymbol(row.subtotal, currency.symbol, currency.code) : '-'}
                 </td>
               </tr>
             ))}
           </tbody>
           <tfoot>
-            <tr className={`bg-slate-200 border-t border-black font-black ${compact ? 'text-[7.5px]' : 'text-[10px]'}`}>
+            <tr className={`bg-white border-t-2 border-black font-black text-[#000000] ${compact ? 'text-[8.5px]' : 'text-[11px]'}`}>
               <td colSpan={4} className={`${compact ? 'py-0.5 px-1' : 'py-1 px-1.5'} border-r border-black`}>
                 {isDe ? `Gearbeitete Tage: ${receipt.daysWorked}` : `Total Días Trabajados: ${receipt.daysWorked}`}
               </td>
@@ -402,7 +404,7 @@ export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
           </tfoot>
         </table>
         {!hasAnyDailyRecord && (
-          <div className={`px-2 py-1 text-center text-slate-600 border-t border-slate-300 ${compact ? 'text-[6.5px]' : 'text-[9px]'}`}>
+          <div className={`px-2 py-1 text-center font-semibold text-[#000000] border-t border-black ${compact ? 'text-[7.5px]' : 'text-[10px]'}`}>
             {isDe
               ? 'Keine einzelnen Tageszeiten gespeichert — Summen entsprechen der gespeicherten Abrechnung.'
               : 'Sin marcaciones diarias individuales para este período — los totales corresponden al recibo guardado.'}
@@ -414,8 +416,8 @@ export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
       <div className="flex flex-col sm:flex-row justify-between items-start gap-2">
         <div className="flex-1 min-w-0">
           {receipt.productDeductionsList && receipt.productDeductionsList.length > 0 && (
-            <div className={`border border-slate-500 p-1.5 text-black ${compact ? 'text-[6.5px]' : 'text-[9.5px]'}`}>
-              <div className="font-bold uppercase mb-0.5">
+            <div className={`border border-black rounded-md p-1.5 text-[#000000] font-semibold ${compact ? 'text-[7.5px]' : 'text-[10.5px]'}`}>
+              <div className="font-black uppercase mb-0.5">
                 {isDe ? 'Details Warenbezug:' : 'Detalle retiro de productos:'}
               </div>
               <div className="space-y-0.5">
@@ -424,7 +426,7 @@ export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
                     <span className="truncate">
                       • {item.description} ({formatDateShortSpanish(item.dateStr)})
                     </span>
-                    <span className="font-mono shrink-0">
+                    <span className="font-mono font-bold shrink-0">
                       -{formatCurrencyWithSymbol(item.amount, currency.symbol, currency.code)}
                     </span>
                   </div>
@@ -433,41 +435,41 @@ export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
             </div>
           )}
           {receipt.notes && receipt.notes.trim() && (
-            <div className={`mt-1 text-black ${compact ? 'text-[7px]' : 'text-[10px]'}`}>
-              <span className="font-bold">{isDe ? 'Bemerkung:' : 'Observaciones:'}</span>{' '}
+            <div className={`mt-1 text-[#000000] font-semibold ${compact ? 'text-[8px]' : 'text-[11px]'}`}>
+              <span className="font-black">{isDe ? 'Bemerkung:' : 'Observaciones:'}</span>{' '}
               {receipt.notes.trim()}
             </div>
           )}
         </div>
 
         <div
-          className={`border-black shrink-0 ${
-            compact ? 'w-56 border-[1.5px] text-[8px]' : 'w-full sm:w-80 border-2 text-[11px]'
+          className={`border-black rounded-md overflow-hidden shrink-0 text-[#000000] font-semibold ${
+            compact ? 'w-60 border-[1.5px] text-[9px]' : 'w-full sm:w-84 border-2 text-xs'
           }`}
         >
-          <div className="divide-y divide-slate-400">
+          <div className="divide-y divide-black">
             <div className={`flex justify-between ${compact ? 'px-1.5 py-0.5' : 'px-2.5 py-1'}`}>
-              <span>
+              <span className="font-bold">
                 {isDe
                   ? `Gesamtstunden (${receipt.totalHours.toFixed(2)} h)`
                   : `Total Horas Trabajadas (${receipt.totalHours.toFixed(2)} h)`}
               </span>
-              <span className="font-mono font-bold tabular-nums">
+              <span className="font-mono font-black tabular-nums">
                 {formatCurrencyWithSymbol(receipt.grossAmount, currency.symbol, currency.code)}
               </span>
             </div>
             {showManualBonus && (
               <div className={`flex justify-between ${compact ? 'px-1.5 py-0.5' : 'px-2.5 py-1'}`}>
-                <span>{isDe ? '(+) Prämien / Boni' : '(+) Bonificaciones'}</span>
-                <span className="font-mono font-semibold tabular-nums">
+                <span className="font-bold">{isDe ? '(+) Prämien / Boni' : '(+) Bonificaciones'}</span>
+                <span className="font-mono font-bold tabular-nums">
                   {formatCurrencyWithSymbol(receipt.manualBonusAmount || 0, currency.symbol, currency.code)}
                 </span>
               </div>
             )}
             {showAdvance && (
               <div className={`flex justify-between ${compact ? 'px-1.5 py-0.5' : 'px-2.5 py-1'}`}>
-                <span>{isDe ? '(-) Vorschüsse' : '(-) Adelantos'}</span>
-                <span className="font-mono font-semibold tabular-nums">
+                <span className="font-bold">{isDe ? '(-) Vorschüsse' : '(-) Adelantos'}</span>
+                <span className="font-mono font-bold tabular-nums">
                   {(receipt.advanceAmount || 0) > 0
                     ? `- ${formatCurrencyWithSymbol(receipt.advanceAmount, currency.symbol, currency.code)}`
                     : formatCurrencyWithSymbol(0, currency.symbol, currency.code)}
@@ -476,8 +478,8 @@ export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
             )}
             {showProductDeductions && (
               <div className={`flex justify-between ${compact ? 'px-1.5 py-0.5' : 'px-2.5 py-1'}`}>
-                <span>{isDe ? '(-) Warenbezug' : '(-) Retiro de Productos'}</span>
-                <span className="font-mono font-semibold tabular-nums">
+                <span className="font-bold">{isDe ? '(-) Warenbezug' : '(-) Retiro de Productos'}</span>
+                <span className="font-mono font-bold tabular-nums">
                   {(receipt.productDeductionsTotal || 0) > 0
                     ? `- ${formatCurrencyWithSymbol(receipt.productDeductionsTotal, currency.symbol, currency.code)}`
                     : formatCurrencyWithSymbol(0, currency.symbol, currency.code)}
@@ -485,21 +487,21 @@ export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
               </div>
             )}
             {hasDifference && (
-              <div className={`flex justify-between bg-slate-100 ${compact ? 'px-1.5 py-0.5' : 'px-2.5 py-1'}`}>
-                <span className="font-semibold">{isDe ? 'Berechnetes Netto' : 'Neto Calculado'}</span>
-                <span className="font-mono font-semibold tabular-nums">
+              <div className={`flex justify-between bg-white ${compact ? 'px-1.5 py-0.5' : 'px-2.5 py-1'}`}>
+                <span className="font-bold">{isDe ? 'Berechnetes Netto' : 'Neto Calculado'}</span>
+                <span className="font-mono font-bold tabular-nums">
                   {formatCurrencyWithSymbol(receipt.calculatedNetAmount, currency.symbol, currency.code)}
                 </span>
               </div>
             )}
           </div>
           <div
-            className={`bg-black text-white flex justify-between items-center font-black uppercase ${
-              compact ? 'px-1.5 py-1 text-[8.5px]' : 'px-2.5 py-1.5 text-xs'
+            className={`bg-white text-[#000000] border-t-2 border-black flex justify-between items-center font-black uppercase ${
+              compact ? 'px-1.5 py-1 text-[9.5px]' : 'px-2.5 py-1.5 text-sm'
             }`}
           >
             <span>{isDe ? 'Auszahlungsbetrag' : 'Total Neto a Pagar'}</span>
-            <span className={`font-mono tabular-nums ${compact ? 'text-[10px]' : 'text-sm'}`}>
+            <span className={`font-mono tabular-nums ${compact ? 'text-[11px]' : 'text-base'}`}>
               {formatCurrencyWithSymbol(receipt.paidAmount, currency.symbol, currency.code)}
             </span>
           </div>
@@ -507,21 +509,32 @@ export const MonochromeReceiptSheet: React.FC<MonochromeReceiptSheetProps> = ({
       </div>
 
       {/* 5. FIRMAS */}
+      {showSignatures && (
+        <div
+          className={`grid grid-cols-2 text-center font-bold text-[#000000] ${
+            compact ? 'pt-5 pb-1 gap-6 text-[8.5px]' : 'pt-8 pb-2 gap-10 text-[11px]'
+          }`}
+        >
+          <div>
+            <div className="border-t border-black pt-1">
+              {isDe ? 'Unterschrift Arbeitgeber' : 'Firma del Empleador'}
+            </div>
+          </div>
+          <div>
+            <div className="border-t border-black pt-1">
+              {isDe ? 'Erhalten · Unterschrift' : 'Recibí conforme · Firma y Aclaración'}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6. ORIGINAL / COPIA (abajo a la izquierda) */}
       <div
-        className={`grid grid-cols-2 text-center font-semibold text-black ${
-          compact ? 'pt-5 pb-1 gap-6 text-[7.5px]' : 'pt-8 pb-2 gap-10 text-[10px]'
+        className={`text-left font-black uppercase tracking-wider text-[#000000] ${
+          compact ? 'pt-1 text-[8.5px]' : 'pt-2 text-[11px]'
         }`}
       >
-        <div>
-          <div className="border-t border-black pt-1">
-            {isDe ? 'Unterschrift Arbeitgeber' : 'Firma del Empleador'}
-          </div>
-        </div>
-        <div>
-          <div className="border-t border-black pt-1">
-            {isDe ? 'Erhalten · Unterschrift' : 'Recibí conforme · Firma y Aclaración'}
-          </div>
-        </div>
+        {isDe ? (copyLabel === 'ORIGINAL' ? 'ORIGINAL' : 'KOPIE') : copyLabel}
       </div>
     </div>
   );

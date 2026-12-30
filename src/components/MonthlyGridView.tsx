@@ -1524,10 +1524,10 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
             {/* Printable Document Body - Fits perfectly in 1 single A4 sheet */}
             <div
               id="printable-a4-monthly-grid"
-              className="p-4 sm:p-6 overflow-y-auto space-y-3 bg-white text-slate-800 font-sans text-xs"
+              className="p-4 sm:p-6 overflow-y-auto space-y-3 bg-white text-black font-sans text-xs"
             >
               {/* Document Header */}
-              <div className="border-b-2 border-slate-900 pb-2 flex items-center justify-between gap-3 page-break-avoid">
+              <div className="border-b-2 border-black pb-2 flex items-center justify-between gap-3 page-break-avoid">
                 <div className="flex items-center gap-3 min-w-0">
                   <img
                     src={companyLogoUrl}
@@ -1535,83 +1535,83 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
                     className="h-11 sm:h-12 w-auto object-contain shrink-0"
                   />
                   <div className="min-w-0">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-blue-700 block">
+                    <span className="text-[9px] font-black uppercase tracking-widest text-black block">
                       CONTROL DE ASISTENCIA Y LIQUIDACIÓN HORARIA
                     </span>
-                    <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight">
+                    <h1 className="text-lg sm:text-xl font-black text-black tracking-tight leading-tight">
                       Planilla de Horas Trabajadas
                     </h1>
-                    <p className="text-[10px] text-slate-600 font-medium">
+                    <p className="text-[10px] text-black font-medium">
                       Registro de jornadas, turnos, salidas intermedias y subtotales por tarifa
                     </p>
                   </div>
                 </div>
 
-                <div className="text-right text-[10px] text-slate-600 shrink-0">
-                  <p className="font-extrabold text-slate-900 text-xs">
+                <div className="text-right text-[10px] text-black shrink-0">
+                  <p className="font-extrabold text-black text-xs">
                     {currentPeriodConfig.label}
                   </p>
-                  <p className="font-semibold text-blue-700 mt-0.5">
+                  <p className="font-semibold text-black mt-0.5">
                     Rango: {formatDateDisplay(currentPeriodConfig.startDate)} al {formatDateDisplay(currentPeriodConfig.endDate)}
                   </p>
-                  <p className="text-[9px] text-slate-400">
+                  <p className="text-[9px] text-black">
                     Emisión: {new Date().toLocaleDateString('es-PY')}
                   </p>
                 </div>
               </div>
 
               {/* KPI Summary Block: 5 metric items requested by user */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-300 text-[10px] page-break-avoid">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-2.5 bg-white border border-black text-[10px] page-break-avoid">
                 {/* 1. Empleado y Fechas */}
-                <div className="border-r border-slate-300 pr-2">
-                  <span className="text-[8.5px] uppercase font-bold text-slate-500 block">Empleado</span>
-                  <p className="font-extrabold text-slate-900 text-xs truncate">{employee.name}</p>
-                  <p className="text-[9px] text-slate-600 truncate">{employee.role}</p>
-                  <p className="text-[8.5px] text-blue-700 font-bold mt-0.5">
+                <div className="border-r border-black pr-2">
+                  <span className="text-[8.5px] uppercase font-bold text-black block">Empleado</span>
+                  <p className="font-extrabold text-black text-xs truncate">{employee.name}</p>
+                  <p className="text-[9px] text-black truncate">{employee.role}</p>
+                  <p className="text-[8.5px] text-black font-bold mt-0.5">
                     {currentPeriodConfig.shortLabel || `${displayedDays.length} días`}
                   </p>
                 </div>
 
                 {/* 2. Días Trabajados */}
-                <div className="border-r border-slate-300 pr-2">
-                  <span className="text-[8.5px] uppercase font-bold text-slate-500 block">Días Trabajados</span>
-                  <p className="font-black text-slate-900 text-base leading-tight mt-0.5">
-                    {workedDaysCount} <span className="text-[10px] font-semibold text-slate-600">días</span>
+                <div className="border-r border-black pr-2">
+                  <span className="text-[8.5px] uppercase font-bold text-black block">Días Trabajados</span>
+                  <p className="font-black text-black text-base leading-tight mt-0.5">
+                    {workedDaysCount} <span className="text-[10px] font-semibold text-black">días</span>
                   </p>
-                  <p className="text-[8.5px] text-slate-500">
+                  <p className="text-[8.5px] text-black">
                     {absentDaysCount > 0 ? `${absentDaysCount} ausencias` : 'Sin ausencias registradas'}
                   </p>
                 </div>
 
                 {/* 3. Salidas Intermedias */}
-                <div className="border-r border-slate-300 pr-2">
-                  <span className="text-[8.5px] uppercase font-bold text-slate-500 block">Salidas Intermedias</span>
-                  <p className="font-black text-slate-800 text-base leading-tight mt-0.5">
+                <div className="border-r border-black pr-2">
+                  <span className="text-[8.5px] uppercase font-bold text-black block">Salidas Intermedias</span>
+                  <p className="font-black text-black text-base leading-tight mt-0.5">
                     -{totalDeductedExitsHours.toFixed(2)} <span className="text-[10px] font-semibold">h</span>
                   </p>
-                  <p className="text-[8.5px] text-slate-500">
+                  <p className="text-[8.5px] text-black">
                     {totalIntermediateExitsCount} {totalIntermediateExitsCount === 1 ? 'salida' : 'salidas'} ({formatHoursReadable(totalDeductedExitsHours)})
                   </p>
                 </div>
 
                 {/* 4. Total Horas Netas */}
-                <div className="border-r border-slate-300 pr-2 bg-blue-50/60 p-1 rounded-lg">
-                  <span className="text-[8.5px] uppercase font-bold text-blue-700 block">Total Horas Netas</span>
-                  <p className="font-black text-blue-800 text-base leading-tight mt-0.5">
+                <div className="border-r border-black pr-2 bg-white p-1">
+                  <span className="text-[8.5px] uppercase font-bold text-black block">Total Horas Netas</span>
+                  <p className="font-black text-black text-base leading-tight mt-0.5">
                     {totalPeriodHours.toFixed(2)} <span className="text-[10px] font-semibold">h</span>
                   </p>
-                  <p className="text-[8.5px] text-blue-600 font-medium">
+                  <p className="text-[8.5px] text-black font-medium">
                     {formatHoursReadable(totalPeriodHours)}
                   </p>
                 </div>
 
                 {/* 5. Total Monto */}
-                <div className="bg-emerald-50/70 p-1 rounded-lg">
-                  <span className="text-[8.5px] uppercase font-bold text-emerald-800 block">Total a Liquidar</span>
-                  <p className="font-black text-emerald-900 text-base leading-tight mt-0.5">
+                <div className="bg-white p-1">
+                  <span className="text-[8.5px] uppercase font-bold text-black block">Total a Liquidar</span>
+                  <p className="font-black text-black text-base leading-tight mt-0.5">
                     {formatCurrencyWithSymbol(estimatedPay, currency.symbol, currency.code)}
                   </p>
-                  <p className="text-[8.5px] text-emerald-700 font-semibold truncate">
+                  <p className="text-[8.5px] text-black font-semibold truncate">
                     {overtimeSummary.bonusAmount > 0
                       ? `+Bono H.E.: ${formatCurrencyWithSymbol(overtimeSummary.bonusAmount, currency.symbol, currency.code)}`
                       : totalProductDeductionsPeriod > 0
@@ -1625,8 +1625,8 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
 
               {/* Notice if multiple rates were applied */}
               {hasMultipleRatesInPeriod && (
-                <div className="p-1.5 bg-blue-50 rounded-lg border border-blue-200 text-[9px] text-blue-900 flex items-center justify-between page-break-avoid">
-                  <span className="font-bold">⚡ Desglose de Tarifas Aplicadas en el Período:</span>
+                <div className="p-1.5 bg-white border border-black text-[9px] text-black flex items-center justify-between page-break-avoid">
+                  <span className="font-bold">Desglose de Tarifas Aplicadas en el Período:</span>
                   <span className="font-semibold">
                     {rateBreakdownList.map(r => `${r.hours.toFixed(1)}h a ${formatCurrencyWithSymbol(r.rate, currency.symbol, currency.code)}/h (${formatCurrencyWithSymbol(r.subtotal, currency.symbol, currency.code)})`).join(' · ')}
                   </span>
@@ -1634,20 +1634,20 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
               )}
 
               {/* Detailed Days Table (clean, comfortable rows, perfectly fitting 1 page) */}
-              <div className="border border-slate-300 rounded-lg overflow-hidden page-break-avoid">
-                <table className="w-full text-left border-collapse leading-tight">
+              <div className="border border-black overflow-hidden page-break-avoid">
+                <table className="w-full text-left border-collapse leading-tight bg-white text-black">
                   <thead>
-                    <tr className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300 uppercase text-[9px]">
-                      <th className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-slate-300`}>Fecha y Día</th>
-                      <th className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-slate-300`}>1er Turno (Mañana)</th>
-                      <th className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-slate-300`}>Salidas Intermedias</th>
-                      <th className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-slate-300`}>2do Turno (Tarde)</th>
-                      <th className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right border-r border-slate-300`}>Total Horas</th>
-                      <th className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right border-r border-slate-300`}>Tarifa / Subtotal</th>
+                    <tr className="bg-white text-black font-bold border-b border-black uppercase text-[9px]">
+                      <th className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-black`}>Fecha y Día</th>
+                      <th className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-black`}>1er Turno (Mañana)</th>
+                      <th className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-black`}>Salidas Intermedias</th>
+                      <th className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-black`}>2do Turno (Tarde)</th>
+                      <th className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right border-r border-black`}>Total Horas</th>
+                      <th className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right border-r border-black`}>Tarifa / Subtotal</th>
                       <th className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'}`}>Estado / Observaciones</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-300">
+                  <tbody className="divide-y divide-black">
                     {displayedDays.map((dateStr) => {
                       const rec = getRecordForDate(dateStr);
                       const sunday = isSunday(dateStr);
@@ -1667,27 +1667,24 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
                       const rowPadClass = isLongMonth ? 'py-1 px-1.5 text-[9px]' : 'py-2 px-2 text-[10px]';
 
                       return (
-                        <tr
-                          key={dateStr}
-                          className={sunday ? 'bg-slate-50/70' : rec.isAbsent ? 'bg-slate-100/80' : 'hover:bg-slate-50'}
-                        >
-                          <td className={`${rowPadClass} font-bold whitespace-nowrap border-r border-slate-300`}>
-                            {formatDateShortSpanish(dateStr)} {sunday && <span className="text-slate-600 text-[8px] font-bold">(Dom)</span>}
+                        <tr key={dateStr} className="bg-white">
+                          <td className={`${rowPadClass} font-bold whitespace-nowrap border-r border-black text-black`}>
+                            {formatDateShortSpanish(dateStr)} {sunday && <span className="text-black text-[8px] font-bold">(Dom)</span>}
                           </td>
-                          <td className={`${rowPadClass} whitespace-nowrap border-r border-slate-300 text-slate-700`}>
+                          <td className={`${rowPadClass} whitespace-nowrap border-r border-black text-black`}>
                             {rec.isAbsent ? (
-                              <span className="text-slate-700 font-semibold italic">Ausente</span>
+                              <span className="text-black font-semibold italic">Ausente</span>
                             ) : rec.entry1 && rec.exit1 ? (
                               `${rec.entry1} - ${rec.exit1}`
                             ) : (
                               '--'
                             )}
                           </td>
-                          <td className={`${rowPadClass} border-r border-slate-300 text-slate-700`}>
+                          <td className={`${rowPadClass} border-r border-black text-black`}>
                             {exits.length > 0 ? (
                               <div className="flex flex-wrap gap-1">
                                 {exits.map((x, idx) => (
-                                  <span key={idx} className="text-slate-800 font-semibold bg-slate-100 px-1 rounded text-[8px] border border-slate-300">
+                                  <span key={idx} className="text-black font-semibold bg-white px-1 text-[8px] border border-black">
                                     {x.exitTime}-{x.returnTime}
                                   </span>
                                 ))}
@@ -1696,7 +1693,7 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
                               '--'
                             )}
                           </td>
-                          <td className={`${rowPadClass} whitespace-nowrap border-r border-slate-300 text-slate-700`}>
+                          <td className={`${rowPadClass} whitespace-nowrap border-r border-black text-black`}>
                             {rec.isAbsent ? (
                               '--'
                             ) : rec.entry2 && rec.exit2 ? (
@@ -1705,27 +1702,27 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
                               '--'
                             )}
                           </td>
-                          <td className={`${rowPadClass} text-right font-black border-r border-slate-300 whitespace-nowrap`}>
-                            <span className={dayHours > 0 ? 'text-slate-900' : 'text-slate-400'}>
+                          <td className={`${rowPadClass} text-right font-black border-r border-black whitespace-nowrap text-black`}>
+                            <span>
                               {dayHours > 0 ? `${dayHours.toFixed(2)} h` : '0.00 h'}
                             </span>
                             {dayExtraHours > 0 && (
-                              <span className="text-[7.5px] font-bold text-blue-700 ml-1">
+                              <span className="text-[7.5px] font-bold text-black ml-1">
                                 (+{dayExtraHours.toFixed(2)}h ext)
                               </span>
                             )}
                           </td>
-                          <td className={`${rowPadClass} text-right whitespace-nowrap border-r border-slate-300`}>
+                          <td className={`${rowPadClass} text-right whitespace-nowrap border-r border-black text-black`}>
                             {dayHours > 0 ? (
                               <div className="flex items-center justify-end gap-1.5">
-                                <span className="text-[8px] text-slate-500 font-medium">
+                                <span className="text-[8px] text-black font-medium">
                                   {formatCurrencyWithSymbol(dayRate, currency.symbol, currency.code)}/h
                                 </span>
-                                <span className="font-extrabold text-slate-900">
+                                <span className="font-extrabold text-black">
                                   {formatCurrencyWithSymbol(daySubtotal, currency.symbol, currency.code)}
                                 </span>
                                 {dayOvertimeBonus > 0 && (
-                                  <span className="text-[7.5px] font-bold text-blue-700">
+                                  <span className="text-[7.5px] font-bold text-black">
                                     (+{formatCurrencyWithSymbol(dayOvertimeBonus, currency.symbol, currency.code)})
                                   </span>
                                 )}
@@ -1734,9 +1731,9 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
                               '--'
                             )}
                           </td>
-                          <td className={`${rowPadClass} text-slate-500 italic truncate max-w-[170px]`}>
+                          <td className={`${rowPadClass} text-black italic truncate max-w-[170px]`}>
                             {rec.isAbsent ? (
-                              <span className="text-slate-800 font-semibold not-italic">Falta injustificada</span>
+                              <span className="text-black font-semibold not-italic">Falta injustificada</span>
                             ) : rec.notes ? (
                               rec.notes
                             ) : (
@@ -1749,58 +1746,58 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
                   </tbody>
                   <tfoot>
                     {overtimeSummary.bonusAmount > 0 && (
-                      <tr className="bg-blue-50 text-blue-900 border-t border-blue-200 text-[9px] font-bold">
-                        <td colSpan={4} className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-blue-200 text-blue-900 font-black`}>
-                          ⚡ BONO HORAS EXTRA (&gt;{overtimeSummary.normalHoursPerDay} h/día · {formatCurrencyWithSymbol(overtimeSummary.overtimeBonusRate, currency.symbol, currency.code)}/h):
+                      <tr className="bg-white text-black border-t border-black text-[9px] font-bold">
+                        <td colSpan={4} className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-black text-black font-black`}>
+                          BONO HORAS EXTRA (&gt;{overtimeSummary.normalHoursPerDay} h/día · {formatCurrencyWithSymbol(overtimeSummary.overtimeBonusRate, currency.symbol, currency.code)}/h):
                         </td>
-                        <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right font-black text-blue-800 border-r border-blue-200 whitespace-nowrap`}>
+                        <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right font-black text-black border-r border-black whitespace-nowrap`}>
                           +{overtimeSummary.extraHours.toFixed(2)} h
                         </td>
-                        <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right font-black text-blue-800 border-r border-blue-200 whitespace-nowrap`}>
+                        <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right font-black text-black border-r border-black whitespace-nowrap`}>
                           +{formatCurrencyWithSymbol(overtimeSummary.bonusAmount, currency.symbol, currency.code)}
                         </td>
-                        <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-[8px] text-blue-700 italic`}>
+                        <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-[8px] text-black italic`}>
                           Sumado al total
                         </td>
                       </tr>
                     )}
                     {periodProductDeductions.length > 0 && (
-                      <tr className="bg-slate-100 text-slate-900 border-t border-slate-300 text-[9px] font-bold">
-                        <td colSpan={2} className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-slate-300 text-slate-900 font-black`}>
-                          🛒 RETIRO DE PRODUCTOS:
+                      <tr className="bg-white text-black border-t border-black text-[9px] font-bold">
+                        <td colSpan={2} className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-black text-black font-black`}>
+                          RETIRO DE PRODUCTOS:
                         </td>
-                        <td colSpan={3} className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-slate-300 text-slate-700`}>
+                        <td colSpan={3} className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-black text-black`}>
                           <div className="flex flex-wrap gap-1">
                             {periodProductDeductions.map((prod, pIdx) => (
-                              <span key={pIdx} className="bg-white px-1 py-0.5 rounded border border-slate-300">
+                              <span key={pIdx} className="bg-white px-1 py-0.5 border border-black">
                                 {formatDateShortSpanish(prod.dateStr)}: {prod.description} (-{formatCurrencyWithSymbol(prod.amount, currency.symbol, currency.code)})
                               </span>
                             ))}
                           </div>
                         </td>
-                        <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right font-black text-slate-900 border-r border-slate-300 whitespace-nowrap`}>
+                        <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right font-black text-black border-r border-black whitespace-nowrap`}>
                           -{formatCurrencyWithSymbol(totalProductDeductionsPeriod, currency.symbol, currency.code)}
                         </td>
-                        <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-[8px] text-slate-600 italic`}>
+                        <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-[8px] text-black italic`}>
                           Descontado del total
                         </td>
                       </tr>
                     )}
-                    <tr className="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-slate-400 text-[10px]">
-                      <td colSpan={2} className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} uppercase font-black text-slate-800 border-r border-slate-300`}>
+                    <tr className="bg-white font-extrabold text-black border-t-2 border-black text-[10px]">
+                      <td colSpan={2} className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} uppercase font-black text-black border-r border-black`}>
                         TOTALES ({displayedDays.length} DÍAS):
                       </td>
-                      <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-slate-700 font-bold border-r border-slate-300`}>
+                      <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-black font-bold border-r border-black`}>
                         {totalDeductedExitsHours > 0 ? `-${totalDeductedExitsHours.toFixed(2)} h salidas` : '--'}
                       </td>
-                      <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-slate-300`}></td>
-                      <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right font-black text-blue-800 text-[11px] border-r border-slate-300`}>
+                      <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} border-r border-black`}></td>
+                      <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right font-black text-black text-[11px] border-r border-black`}>
                         {totalPeriodHours.toFixed(2)} h
                       </td>
-                      <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right font-black text-emerald-900 text-[11px] border-r border-slate-300`}>
+                      <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-right font-black text-black text-[11px] border-r border-black`}>
                         {formatCurrencyWithSymbol(estimatedPay, currency.symbol, currency.code)}
                       </td>
-                      <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-[9px] text-slate-700 font-bold`}>
+                      <td className={`${displayedDays.length > 20 ? 'py-1 px-1.5' : 'py-1.5 px-2'} text-[9px] text-black font-bold`}>
                         {workedDaysCount} días con asistencia
                       </td>
                     </tr>

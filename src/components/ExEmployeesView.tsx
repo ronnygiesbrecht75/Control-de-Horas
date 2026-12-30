@@ -1444,8 +1444,8 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
             </div>
 
             {/* Printable Area */}
-            <div id="printable-a4-ex-monthly-grid" className="p-4 sm:p-6 overflow-y-auto space-y-3 bg-white text-slate-800 font-sans text-xs">
-              <div className="flex items-center justify-between gap-3 border-b-2 border-slate-900 pb-2.5 page-break-avoid">
+            <div id="printable-a4-ex-monthly-grid" className="p-4 sm:p-6 overflow-y-auto space-y-3 bg-white text-black font-sans text-xs">
+              <div className="flex items-center justify-between gap-3 border-b-2 border-black pb-2.5 page-break-avoid">
                 <div className="flex items-center gap-3 min-w-0">
                   <img
                     src={companyLogoUrl}
@@ -1453,74 +1453,74 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                     className="h-11 sm:h-12 w-auto object-contain shrink-0"
                   />
                   <div className="min-w-0">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-blue-700 block">
+                    <span className="text-[9px] font-black uppercase tracking-widest text-black block">
                       ARCHIVO HISTÓRICO DE EX EMPLEADOS
                     </span>
-                    <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-tight">
+                    <h2 className="text-lg sm:text-xl font-black text-black tracking-tight leading-tight">
                       Planilla Mensual de Control de Horas
                     </h2>
-                    <p className="text-[10px] text-slate-600 font-medium">
+                    <p className="text-[10px] text-black font-medium">
                       Registro de turnos, jornadas y liquidación de ex empleado
                     </p>
                   </div>
                 </div>
-                <div className="text-right text-[10px] text-slate-600 shrink-0">
-                  <span className="text-sm font-extrabold text-slate-900 capitalize block">
+                <div className="text-right text-[10px] text-black shrink-0">
+                  <span className="text-sm font-extrabold text-black capitalize block">
                     {formatMonthSpanish(monthStr)}
                   </span>
-                  <span className="text-[9px] text-slate-400 block mt-0.5">
+                  <span className="text-[9px] text-black block mt-0.5">
                     Emitido: {formatDateDisplay(getTodayDateStr())}
                   </span>
                 </div>
               </div>
 
               {/* Employee metadata & 5 metrics */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-300 text-[10px] page-break-avoid">
-                <div className="border-r border-slate-300 pr-2">
-                  <span className="block text-[8.5px] uppercase font-bold text-slate-500">Ex Empleado</span>
-                  <span className="font-extrabold text-slate-900 text-xs block truncate">{currentExEmp.name}</span>
-                  <span className="text-[9px] text-slate-600 block truncate">{currentExEmp.role}</span>
-                  <span className="text-[8.5px] text-slate-500 block">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-white p-2.5 border border-black text-[10px] page-break-avoid">
+                <div className="border-r border-black pr-2">
+                  <span className="block text-[8.5px] uppercase font-bold text-black">Ex Empleado</span>
+                  <span className="font-extrabold text-black text-xs block truncate">{currentExEmp.name}</span>
+                  <span className="text-[9px] text-black block truncate">{currentExEmp.role}</span>
+                  <span className="text-[8.5px] text-black block">
                     {currentExEmp.startDate ? formatDateDisplay(currentExEmp.startDate) : 'N/D'} al {currentExEmp.endDate ? formatDateDisplay(currentExEmp.endDate) : 'Retirado'}
                   </span>
                 </div>
 
-                <div className="border-r border-slate-300 pr-2">
-                  <span className="block text-[8.5px] uppercase font-bold text-slate-500">Días Trabajados</span>
-                  <p className="font-black text-slate-900 text-base leading-tight mt-0.5">
-                    {workedDaysCount} <span className="text-[10px] font-semibold text-slate-600">días</span>
+                <div className="border-r border-black pr-2">
+                  <span className="block text-[8.5px] uppercase font-bold text-black">Días Trabajados</span>
+                  <p className="font-black text-black text-base leading-tight mt-0.5">
+                    {workedDaysCount} <span className="text-[10px] font-semibold text-black">días</span>
                   </p>
-                  <p className="text-[8.5px] text-slate-500">
+                  <p className="text-[8.5px] text-black">
                     {absentDaysCount > 0 ? `${absentDaysCount} ausencias` : 'Sin ausencias registradas'}
                   </p>
                 </div>
 
-                <div className="border-r border-slate-300 pr-2">
-                  <span className="block text-[8.5px] uppercase font-bold text-slate-500">Salidas Intermedias</span>
-                  <p className="font-black text-slate-700 text-base leading-tight mt-0.5">
+                <div className="border-r border-black pr-2">
+                  <span className="block text-[8.5px] uppercase font-bold text-black">Salidas Intermedias</span>
+                  <p className="font-black text-black text-base leading-tight mt-0.5">
                     -{totalDeductedExitsHours.toFixed(2)} <span className="text-[10px] font-semibold">h</span>
                   </p>
-                  <p className="text-[8.5px] text-slate-500">
+                  <p className="text-[8.5px] text-black">
                     {totalIntermediateExitsCount} salidas ({formatHoursReadable(totalDeductedExitsHours)})
                   </p>
                 </div>
 
-                <div className="border-r border-slate-300 pr-2 bg-blue-50/60 p-1 rounded-lg">
-                  <span className="block text-[8.5px] uppercase font-bold text-blue-700">Total Horas Netas</span>
-                  <p className="font-black text-blue-800 text-base leading-tight mt-0.5">
+                <div className="border-r border-black pr-2 bg-white p-1">
+                  <span className="block text-[8.5px] uppercase font-bold text-black">Total Horas Netas</span>
+                  <p className="font-black text-black text-base leading-tight mt-0.5">
                     {totalMonthHours.toFixed(2)} <span className="text-[10px] font-semibold">h</span>
                   </p>
-                  <p className="text-[8.5px] text-blue-600 font-medium">
+                  <p className="text-[8.5px] text-black font-medium">
                     {formatHoursReadable(totalMonthHours)}
                   </p>
                 </div>
 
-                <div className="bg-emerald-50/70 p-1 rounded-lg">
-                  <span className="block text-[8.5px] uppercase font-bold text-emerald-800">Total a Liquidar</span>
-                  <p className="font-black text-emerald-900 text-base leading-tight mt-0.5">
+                <div className="bg-white p-1">
+                  <span className="block text-[8.5px] uppercase font-bold text-black">Total a Liquidar</span>
+                  <p className="font-black text-black text-base leading-tight mt-0.5">
                     {formatCurrencyWithSymbol(estimatedPay, currency.symbol, currency.code)}
                   </p>
-                  <p className="text-[8.5px] text-emerald-700 font-semibold truncate">
+                  <p className="text-[8.5px] text-black font-semibold truncate">
                     {hasMultipleRatesInMonth ? 'Tarifa escalonada' : `${formatCurrencyWithSymbol(currentExEmp.hourlyRate, currency.symbol, currency.code)}/h`}
                   </p>
                 </div>
@@ -1528,8 +1528,8 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
 
               {/* Rate breakdown notice if multiple rates */}
               {hasMultipleRatesInMonth && (
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-1.5 text-[9px] text-blue-900 flex items-center justify-between page-break-avoid">
-                  <span className="font-bold">⚡ Desglose de Tarifas Aplicadas en el Mes: </span>
+                <div className="bg-white border border-black p-1.5 text-[9px] text-black flex items-center justify-between page-break-avoid">
+                  <span className="font-bold">Desglose de Tarifas Aplicadas en el Mes: </span>
                   <span className="font-semibold">
                     {rateBreakdownList.map(r => `${r.hours.toFixed(2)}h a ${formatCurrencyWithSymbol(r.rate, currency.symbol, currency.code)}/h (${formatCurrencyWithSymbol(r.subtotal, currency.symbol, currency.code)})`).join(' · ')}
                   </span>
@@ -1537,20 +1537,20 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
               )}
 
               {/* Summary table */}
-              <div className="border border-slate-300 rounded-lg overflow-hidden page-break-avoid">
-                <table className="w-full text-left border-collapse text-[9px] leading-tight">
+              <div className="border border-black overflow-hidden page-break-avoid">
+                <table className="w-full text-left border-collapse text-[9px] leading-tight bg-white text-black">
                   <thead>
-                    <tr className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300 uppercase text-[8.5px]">
-                      <th className="py-1 px-1.5 border-r border-slate-300">Fecha y Día</th>
-                      <th className="py-1 px-1.5 border-r border-slate-300">1er Turno (Mañana)</th>
-                      <th className="py-1 px-1.5 border-r border-slate-300">Salidas Intermedias</th>
-                      <th className="py-1 px-1.5 border-r border-slate-300">2do Turno (Tarde)</th>
-                      <th className="py-1 px-1.5 text-right border-r border-slate-300">Total Horas</th>
-                      <th className="py-1 px-1.5 text-right border-r border-slate-300">Tarifa / Subtotal</th>
+                    <tr className="bg-white text-black font-bold border-b border-black uppercase text-[8.5px]">
+                      <th className="py-1 px-1.5 border-r border-black">Fecha y Día</th>
+                      <th className="py-1 px-1.5 border-r border-black">1er Turno (Mañana)</th>
+                      <th className="py-1 px-1.5 border-r border-black">Salidas Intermedias</th>
+                      <th className="py-1 px-1.5 border-r border-black">2do Turno (Tarde)</th>
+                      <th className="py-1 px-1.5 text-right border-r border-black">Total Horas</th>
+                      <th className="py-1 px-1.5 text-right border-r border-black">Tarifa / Subtotal</th>
                       <th className="py-1 px-1.5">Estado / Observación</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-300">
+                  <tbody className="divide-y divide-black">
                     {allDays.map(dateStr => {
                       const rec = getRecordForDate(dateStr);
                       const sunday = isSunday(dateStr);
@@ -1560,24 +1560,24 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                       const hasHours = (rec.totalHours || 0) > 0;
 
                       return (
-                        <tr key={dateStr} className={sunday ? 'bg-slate-50' : rec.isAbsent ? 'bg-slate-100' : 'hover:bg-slate-50'}>
-                          <td className="py-1 px-1.5 font-bold whitespace-nowrap border-r border-slate-300">
-                            {dayName} {sunday && <span className="text-slate-600 text-[8px] font-bold">(Dom)</span>}
+                        <tr key={dateStr} className="bg-white">
+                          <td className="py-1 px-1.5 font-bold whitespace-nowrap border-r border-black text-black">
+                            {dayName} {sunday && <span className="text-black text-[8px] font-bold">(Dom)</span>}
                           </td>
-                          <td className="py-1 px-1.5 whitespace-nowrap border-r border-slate-300 text-slate-700">
+                          <td className="py-1 px-1.5 whitespace-nowrap border-r border-black text-black">
                             {rec.isAbsent ? (
-                              <span className="text-slate-800 font-semibold italic">Ausente</span>
+                              <span className="text-black font-semibold italic">Ausente</span>
                             ) : rec.entry1 && rec.exit1 ? (
                               `${rec.entry1} - ${rec.exit1}`
                             ) : (
                               '--'
                             )}
                           </td>
-                          <td className="py-1 px-1.5 border-r border-slate-300 text-slate-700">
+                          <td className="py-1 px-1.5 border-r border-black text-black">
                             {rec.intermediateExits && rec.intermediateExits.length > 0 ? (
                               <div className="flex flex-wrap gap-1">
                                 {rec.intermediateExits.map((x, idx) => (
-                                  <span key={idx} className="text-slate-700 font-semibold bg-slate-100 px-1 rounded text-[8px] border border-slate-300">
+                                  <span key={idx} className="text-black font-semibold bg-white px-1 text-[8px] border border-black">
                                     {x.exitTime}-{x.returnTime}
                                   </span>
                                 ))}
@@ -1586,7 +1586,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                               '--'
                             )}
                           </td>
-                          <td className="py-1 px-1.5 whitespace-nowrap border-r border-slate-300 text-slate-700">
+                          <td className="py-1 px-1.5 whitespace-nowrap border-r border-black text-black">
                             {rec.isAbsent ? (
                               '--'
                             ) : rec.entry2 && rec.exit2 ? (
@@ -1595,18 +1595,18 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                               '--'
                             )}
                           </td>
-                          <td className="py-1 px-1.5 text-right font-black border-r border-slate-300 whitespace-nowrap">
-                            <span className={hasHours ? 'text-slate-900' : 'text-slate-400'}>
+                          <td className="py-1 px-1.5 text-right font-black border-r border-black whitespace-nowrap text-black">
+                            <span>
                               {hasHours ? `${rec.totalHours?.toFixed(2)} h` : '0.00 h'}
                             </span>
                           </td>
-                          <td className="py-1 px-1.5 text-right whitespace-nowrap border-r border-slate-300">
+                          <td className="py-1 px-1.5 text-right whitespace-nowrap border-r border-black text-black">
                             {hasHours ? (
                               <div className="flex items-center justify-end gap-1.5">
-                                <span className="text-[8px] text-slate-500 font-medium">
+                                <span className="text-[8px] text-black font-medium">
                                   {formatCurrencyWithSymbol(dayRate, currency.symbol, currency.code)}/h
                                 </span>
-                                <span className="font-extrabold text-slate-900">
+                                <span className="font-extrabold text-black">
                                   {formatCurrencyWithSymbol(daySubtotal, currency.symbol, currency.code)}
                                 </span>
                               </div>
@@ -1614,9 +1614,9 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                               '--'
                             )}
                           </td>
-                          <td className="py-1 px-1.5 text-slate-500 italic truncate max-w-[170px]">
+                          <td className="py-1 px-1.5 text-black italic truncate max-w-[170px]">
                             {rec.isAbsent ? (
-                              <span className="text-slate-800 font-semibold not-italic">Falta</span>
+                              <span className="text-black font-semibold not-italic">Falta</span>
                             ) : (
                               rec.notes || '--'
                             )}
@@ -1626,21 +1626,21 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
                     })}
                   </tbody>
                   <tfoot>
-                    <tr className="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-slate-400 text-[10px]">
-                      <td colSpan={2} className="py-1 px-1.5 uppercase font-black text-slate-800 border-r border-slate-300">
+                    <tr className="bg-white font-extrabold text-black border-t-2 border-black text-[10px]">
+                      <td colSpan={2} className="py-1 px-1.5 uppercase font-black text-black border-r border-black">
                         TOTALES ({allDays.length} DÍAS):
                       </td>
-                      <td className="py-1 px-1.5 text-slate-700 font-bold border-r border-slate-300">
+                      <td className="py-1 px-1.5 text-black font-bold border-r border-black">
                         {totalDeductedExitsHours > 0 ? `-${totalDeductedExitsHours.toFixed(2)} h salidas` : '--'}
                       </td>
-                      <td className="py-1 px-1.5 border-r border-slate-300"></td>
-                      <td className="py-1 px-1.5 text-right font-black text-blue-800 text-[11px] border-r border-slate-300">
+                      <td className="py-1 px-1.5 border-r border-black"></td>
+                      <td className="py-1 px-1.5 text-right font-black text-black text-[11px] border-r border-black">
                         {totalMonthHours.toFixed(2)} h
                       </td>
-                      <td className="py-1 px-1.5 text-right font-black text-emerald-900 text-[11px] border-r border-slate-300">
+                      <td className="py-1 px-1.5 text-right font-black text-black text-[11px] border-r border-black">
                         {formatCurrencyWithSymbol(estimatedPay, currency.symbol, currency.code)}
                       </td>
-                      <td className="py-1 px-1.5 text-[9px] text-slate-700 font-bold">
+                      <td className="py-1 px-1.5 text-[9px] text-black font-bold">
                         {workedDaysCount} días con asistencia
                       </td>
                     </tr>

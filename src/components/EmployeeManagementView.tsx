@@ -123,6 +123,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
   const [defaultEntry2, setDefaultEntry2] = useState('12:30');
   const [defaultExit2, setDefaultExit2] = useState('17:30');
   const [phone, setPhone] = useState('');
+  const [ci, setCi] = useState('');
   const [color, setColor] = useState(COLORS[0]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -164,6 +165,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
     setDefaultEntry2('12:30');
     setDefaultExit2('17:30');
     setPhone('');
+    setCi('');
     setColor(COLORS[Math.floor(Math.random() * COLORS.length)]);
     setStartDate(initStart);
     setEndDate('');
@@ -207,6 +209,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
     setDefaultEntry2(emp.defaultEntry2 || '12:30');
     setDefaultExit2(emp.defaultExit2 || '17:30');
     setPhone(emp.phone || '');
+    setCi(emp.ci || '');
     setColor(emp.color || COLORS[0]);
     setStartDate(emp.startDate || '');
     setEndDate(emp.endDate || '');
@@ -375,6 +378,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
         defaultEntry2,
         defaultExit2,
         phone: phone.trim(),
+        ci: ci.trim() || undefined,
         color,
         startDate: startDate || undefined,
         endDate: endDate || undefined,
@@ -403,6 +407,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
         defaultEntry2,
         defaultExit2,
         phone: phone.trim(),
+        ci: ci.trim() || undefined,
         active: isActiveStatus,
         color,
         startDate: startDate || undefined,
@@ -1194,7 +1199,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Teléfono (Opcional)
@@ -1205,6 +1210,18 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="Ej. +595 981 123 456"
                     className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    N° de CI (Opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={ci}
+                    onChange={(e) => setCi(e.target.value)}
+                    placeholder="Ej. 4.567.890"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                   />
                 </div>
                 <div>

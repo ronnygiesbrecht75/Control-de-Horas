@@ -935,6 +935,7 @@ export default function App() {
               <PaymentReceiptsView
                 receipts={paymentReceipts}
                 employees={employees}
+                records={records}
                 currency={currency}
                 onDeleteReceipt={handleDeletePaymentReceipt}
                 onUpdateEmployee={handleUpdateEmployee}

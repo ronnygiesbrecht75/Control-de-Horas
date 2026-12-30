@@ -738,6 +738,7 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
       employeeCode: getEmpCode(selectedEmployee),
       employeeRole: selectedEmployee.role,
       employeePhone: selectedEmployee.phone,
+      employeeCi: selectedEmployee.ci || undefined,
       paymentDate: receiptPayDate || getTodayDateStr(),
       createdAt: new Date().toISOString(),
       periodKey: currentPeriodConfig.periodKey,

@@ -568,6 +568,7 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
         <PaymentReceiptsView
           receipts={receipts}
           employees={employees}
+          records={records}
           currency={currency}
           onDeleteReceipt={onDeleteReceipt}
           onUpdateEmployee={onUpdateEmployee}

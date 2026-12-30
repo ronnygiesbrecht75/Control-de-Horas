@@ -61,6 +61,12 @@ import {
   updateAppUser,
   deleteAppUser
 } from '../utils/appUsers';
+import {
+  CompanyInfo,
+  getCompanyInfo,
+  saveCompanyInfo,
+  useCompanyInfo
+} from '../utils/companyInfo';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface HeaderProps {
@@ -112,6 +118,9 @@ export const Header: React.FC<HeaderProps> = ({
   const [newVersionFound, setNewVersionFound] = useState<string>('');
   const companyLogoUrl = useCompanyLogo();
   const [logoStatusMsg, setLogoStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const companyInfo = useCompanyInfo();
+  const [companyDraft, setCompanyDraft] = useState<CompanyInfo>(() => getCompanyInfo());
+  const [companySavedMsg, setCompanySavedMsg] = useState(false);
   const [appUsers, setAppUsers] = useState<AppUserAccount[]>(() => getAppUsersList());
   const [userFormMode, setUserFormMode] = useState<'closed' | 'add' | 'edit'>('closed');
   const [editingOriginalUsername, setEditingOriginalUsername] = useState<string>('');
@@ -127,6 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
   useEffect(() => {
     if (showSettingsModal) {
       setAppUsers(getAppUsersList());
+      setCompanyDraft(getCompanyInfo());
       if (showDesktopDirPicker) {
         getDefaultBackupsPathLabel().then(setDefaultDirLabel).catch(() => {});
       }
@@ -585,6 +595,63 @@ export const Header: React.FC<HeaderProps> = ({
                     {logoStatusMsg.text}
                   </p>
                 )}
+              </div>
+
+              {/* Company Info (Receipts & PDFs) */}
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-300 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-sm font-semibold text-slate-800">Datos de la Empresa (Recibos)</h4>
+                  {companySavedMsg && (
+                    <span className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Guardado
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={companyDraft.name}
+                    onChange={(e) => setCompanyDraft(prev => ({ ...prev, name: e.target.value }))}
+                    placeholder="Nombre de la empresa"
+                    className="h-8 px-2.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={companyDraft.ruc}
+                    onChange={(e) => setCompanyDraft(prev => ({ ...prev, ruc: e.target.value }))}
+                    placeholder="RUC"
+                    className="h-8 px-2.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={companyDraft.address}
+                    onChange={(e) => setCompanyDraft(prev => ({ ...prev, address: e.target.value }))}
+                    placeholder="Dirección"
+                    className="h-8 px-2.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={companyDraft.phone}
+                    onChange={(e) => setCompanyDraft(prev => ({ ...prev, phone: e.target.value }))}
+                    placeholder="Teléfono"
+                    className="h-8 px-2.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                  />
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveCompanyInfo(companyDraft);
+                      setCompanySavedMsg(true);
+                      setTimeout(() => setCompanySavedMsg(false), 2000);
+                    }}
+                    className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-lg transition-colors cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Guardar datos</span>
+                  </button>
+                </div>
               </div>
 
               {/* App Icon Download */}

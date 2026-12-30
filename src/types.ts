@@ -100,6 +100,7 @@ export interface Employee {
   defaultEntry2?: string; // e.g., "14:00"
   defaultExit2?: string;  // e.g., "18:00"
   phone?: string;
+  ci?: string; // N° de Cédula de Identidad
   active: boolean;
   color?: string; // avatar color badge
   startDate?: string; // Fecha de comienzo / ingreso al trabajo (YYYY-MM-DD)
@@ -169,6 +170,7 @@ export interface PaymentReceipt {
   employeeCode?: string;
   employeeRole?: string;
   employeePhone?: string;
+  employeeCi?: string;
   paymentDate: string; // YYYY-MM-DD
   createdAt: string;   // ISO timestamp
   periodKey: string;

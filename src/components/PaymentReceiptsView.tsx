@@ -2,16 +2,22 @@ import React, { useState, useMemo, useEffect } from 'react';
 import {
   Employee,
   CurrencyConfig,
+  DailyTimeRecord,
   PaymentReceipt,
   PaymentMethod
 } from '../types';
 import {
   formatCurrencyWithSymbol,
   formatDateDisplay,
-  formatDateShortSpanish,
   formatHoursReadable
 } from '../utils/timeUtils';
 import { useCompanyLogo } from '../utils/companyLogo';
+import {
+  CompanyInfo,
+  formatCompanySubtitle,
+  saveCompanyInfo,
+  useCompanyInfo
+} from '../utils/companyInfo';
 import {
   formatPhoneNumberForWhatsApp,
   formatHoursReadableGerman
@@ -32,12 +38,50 @@ import {
   Banknote,
   Building2,
   CreditCard,
-  Wallet
+  Wallet,
+  Copy as CopyIcon,
+  Columns2,
+  Scissors,
+  Edit3
 } from 'lucide-react';
+import { MonochromeReceiptSheet, ReceiptPrintLayout } from './MonochromeReceiptSheet';
+
+const PRINT_LAYOUT_OPTIONS: Array<{
+  id: ReceiptPrintLayout;
+  label: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  {
+    id: 'single',
+    label: '1 hoja (Original)',
+    description: '1 recibo tamaño completo en hoja vertical.',
+    icon: FileText
+  },
+  {
+    id: 'two-pages',
+    label: '2 hojas (Original + Copia)',
+    description: '2 hojas verticales separadas: una original y una copia.',
+    icon: CopyIcon
+  },
+  {
+    id: 'two-in-one-copy',
+    label: '2 en 1 · Con copia',
+    description: 'Original y copia en la misma hoja horizontal con línea de corte.',
+    icon: Columns2
+  },
+  {
+    id: 'half-single',
+    label: 'Media hoja · Sin copia',
+    description: 'Solo 1 recibo en la mitad de la hoja; la otra mitad queda en blanco.',
+    icon: Scissors
+  }
+];
 
 interface PaymentReceiptsViewProps {
   receipts: PaymentReceipt[];
   employees: Employee[];
+  records?: DailyTimeRecord[];
   currency: CurrencyConfig;
   onDeleteReceipt: (id: string) => void;
   onUpdateEmployee?: (emp: Employee) => void;
@@ -187,6 +231,7 @@ function getMethodIcon(method: PaymentMethod) {
 export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
   receipts,
   employees,
+  records = [],
   currency,
   onDeleteReceipt,
   onUpdateEmployee,
@@ -195,6 +240,7 @@ export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
   employeeScope = 'active'
 }) => {
   const companyLogoUrl = useCompanyLogo();
+  const companyInfo = useCompanyInfo();
   const [filterEmployeeId, setFilterEmployeeId] = useState<string>('all');
   const [filterMethod, setFilterMethod] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -230,6 +276,43 @@ export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
   const [savePhoneToProfile, setSavePhoneToProfile] = useState<boolean>(true);
   const [copiedSuccess, setCopiedSuccess] = useState<boolean>(false);
   const [receiptToDelete, setReceiptToDelete] = useState<PaymentReceipt | null>(null);
+  const [isEditingCompany, setIsEditingCompany] = useState<boolean>(false);
+  const [draftCompany, setDraftCompany] = useState<CompanyInfo>(companyInfo);
+  const [savedCompanyNotice, setSavedCompanyNotice] = useState<boolean>(false);
+  const [printLayout, setPrintLayout] = useState<ReceiptPrintLayout>(() => {
+    try {
+      const saved = localStorage.getItem('receipt_print_layout_pref') as ReceiptPrintLayout | null;
+      if (saved === 'single' || saved === 'two-pages' || saved === 'two-in-one-copy' || saved === 'half-single') {
+        return saved;
+      }
+      return 'single';
+    } catch {
+      return 'single';
+    }
+  });
+
+  const handleSetPrintLayout = (layout: ReceiptPrintLayout) => {
+    setPrintLayout(layout);
+    try {
+      localStorage.setItem('receipt_print_layout_pref', layout);
+    } catch {
+      // safe fallback
+    }
+  };
+
+  useEffect(() => {
+    if (previewReceipt) {
+      setDraftCompany(companyInfo);
+    }
+  }, [previewReceipt, companyInfo]);
+
+  const handleSaveCompanyInfo = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveCompanyInfo(draftCompany);
+    setIsEditingCompany(false);
+    setSavedCompanyNotice(true);
+    setTimeout(() => setSavedCompanyNotice(false), 2000);
+  };
 
   const scopedEmployees = useMemo(() => {
     return employees.filter(e => (employeeScope === 'ex' ? !e.active : e.active));
@@ -629,324 +712,301 @@ export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
         )}
       </div>
 
-      {/* Printable Saved Receipt Modal */}
-      {previewReceipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto print:p-0 print:bg-white print:fixed print:inset-0">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 sm:p-8 border border-slate-300 relative print:shadow-none print:border-none print:max-w-none print:w-full print:rounded-none">
-            {/* Top Toolbar (hidden on print) */}
-            <div className="flex flex-wrap items-center justify-between border-b border-slate-300 pb-4 mb-6 gap-3 print:hidden">
-              <div className="flex items-center gap-3">
-                <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                  <Receipt className="w-5 h-5 text-blue-600" />
-                  <span>
-                    {receiptLanguage === 'de'
-                      ? `Zahlungsbeleg ${previewReceipt.receiptNumber}`
-                      : `Recibo de Pago ${previewReceipt.receiptNumber}`}
-                  </span>
-                </h3>
+      {/* Printable Saved Receipt Modal (New Monochrome A4 Design) */}
+      {previewReceipt && (() => {
+        const matchedEmp = employees.find(e => e.id === previewReceipt.employeeId);
+        const isLandscapeLayout = printLayout === 'two-in-one-copy' || printLayout === 'half-single';
+        const activeLayoutOption = PRINT_LAYOUT_OPTIONS.find(opt => opt.id === printLayout);
+        const displayCompanyName = (isEditingCompany ? draftCompany.name : companyInfo.name).trim() || 'Nombre de la Empresa';
+        const displayCompanySubtitle = formatCompanySubtitle(isEditingCompany ? draftCompany : companyInfo);
 
-                <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-300">
-                  <button
-                    type="button"
-                    onClick={() => handleSetReceiptLanguage('es')}
-                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                      receiptLanguage === 'es'
-                        ? 'bg-blue-600 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <span>🇪🇸</span>
-                    <span>Español</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSetReceiptLanguage('de')}
-                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                      receiptLanguage === 'de'
-                        ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <span>🇩🇪</span>
-                    <span>Deutsch</span>
-                  </button>
-                </div>
-              </div>
+        const sharedSheetProps = {
+          receipt: previewReceipt,
+          employee: matchedEmp,
+          records,
+          currency,
+          companyLogoUrl,
+          companyName: displayCompanyName,
+          companySubtitle: displayCompanySubtitle,
+          language: receiptLanguage
+        };
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleOpenWhatsAppModal(previewReceipt)}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors shadow-sm cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>WhatsApp</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-colors shadow-sm cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>{receiptLanguage === 'de' ? 'Drucken / PDF' : 'Imprimir Recibo'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewReceipt(null)}
-                  className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
+        return (
+          <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-xs flex items-start justify-center p-2 sm:p-4 overflow-y-auto print:static print:inset-auto print:overflow-visible print:p-0 print:bg-white print:block">
+            <style>
+              {isLandscapeLayout
+                ? `@media print { @page { size: A4 landscape; margin: 5mm; } * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }`
+                : `@media print { @page { size: A4 portrait; margin: 8mm; } * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }`}
+            </style>
 
-            {/* Printable Content */}
-            <div className="space-y-5">
-              <div className="flex items-center justify-between gap-4 border-b-2 border-slate-900 pb-4">
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <img
-                    src={companyLogoUrl}
-                    alt="Logo de la Empresa"
-                    className="h-12 sm:h-14 w-auto object-contain shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <h1 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight">
-                      {receiptLanguage === 'de' ? 'ZAHLUNGSBELEG / QUITTUNG' : 'RECIBO DE PAGO DE SALARIO'}
-                    </h1>
-                    <p className="text-xs font-semibold text-slate-600 mt-0.5">
-                      {receiptLanguage === 'de' ? 'Abrechnungszeitraum: ' : 'Período liquidado: '}
-                      <span className="text-slate-900 font-bold">
-                        {receiptLanguage === 'de'
-                          ? previewReceipt.germanPeriodLabel || previewReceipt.periodLabel
-                          : previewReceipt.periodLabel}
-                      </span>
-                    </p>
+            <div
+              className={`bg-white rounded-2xl shadow-2xl border border-slate-300 w-full my-2 overflow-hidden transition-all print:border-none print:shadow-none print:rounded-none print:max-w-none print:my-0 print:overflow-visible ${
+                isLandscapeLayout ? 'max-w-5xl' : 'max-w-3xl'
+              }`}
+            >
+              {/* Top Toolbar (hidden on print) */}
+              <div className="px-4 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 print:hidden">
+                <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                  <h3 className="text-sm font-bold leading-tight flex items-center gap-1.5">
+                    <Receipt className="w-4 h-4 text-slate-300 shrink-0" />
+                    <span>
+                      {receiptLanguage === 'de'
+                        ? `Lohnabrechnung ${previewReceipt.receiptNumber}`
+                        : `Recibo ${previewReceipt.receiptNumber}`}
+                    </span>
+                  </h3>
+
+                  <div className="flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700">
+                    <button
+                      type="button"
+                      onClick={() => handleSetReceiptLanguage('es')}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                        receiptLanguage === 'es'
+                          ? 'bg-blue-600 text-white'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      🇪🇸 ES
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetReceiptLanguage('de')}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                        receiptLanguage === 'de'
+                          ? 'bg-emerald-600 text-white'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      🇩🇪 DE
+                    </button>
                   </div>
                 </div>
-                <div className="text-right">
-                  <span className="inline-block font-mono text-xs font-bold px-2.5 py-1 bg-slate-100 text-slate-900 rounded-lg border border-slate-300">
-                    {previewReceipt.receiptNumber}
-                  </span>
-                  <p className="text-[11px] text-slate-600 mt-1 tabular-nums">
-                    {receiptLanguage === 'de' ? 'Zahlungsdatum: ' : 'Fecha de pago: '}
-                    <strong>{formatDateDisplay(previewReceipt.paymentDate)}</strong>
-                  </p>
+
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftCompany(companyInfo);
+                      setIsEditingCompany(prev => !prev);
+                    }}
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>{isEditingCompany ? 'Cerrar edición' : 'Editar empresa'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenWhatsAppModal(previewReceipt)}
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>WhatsApp</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>{receiptLanguage === 'de' ? 'Drucken / PDF' : 'Imprimir'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEditingCompany(false);
+                      setPreviewReceipt(null);
+                    }}
+                    className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg cursor-pointer transition-colors"
+                    aria-label="Cerrar recibo"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
                 </div>
               </div>
 
-              {/* Employee & Payment Method Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-300 text-xs">
-                <div>
-                  <span className="block text-[11px] font-bold uppercase text-slate-400">
-                    {receiptLanguage === 'de' ? 'Mitarbeiterdaten' : 'Datos del Empleado'}
+              {/* Print Format Selector (hidden on print) */}
+              <div className="px-4 py-2.5 bg-slate-100 border-b border-slate-300 print:hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-slate-700">
+                    Formato de impresión (A4)
                   </span>
-                  <p className="font-bold text-slate-900 text-sm mt-0.5">
-                    {previewReceipt.employeeCode ? `#${previewReceipt.employeeCode} · ` : ''}
-                    {previewReceipt.employeeName}
-                  </p>
-                  {previewReceipt.employeeRole && (
-                    <p className="text-slate-600 font-medium mt-0.5">{previewReceipt.employeeRole}</p>
-                  )}
-                </div>
-                <div>
-                  <span className="block text-[11px] font-bold uppercase text-slate-400">
-                    {receiptLanguage === 'de' ? 'Zahlungsdetails' : 'Detalle del Pago'}
-                  </span>
-                  <p className="text-slate-800 font-bold mt-0.5">
-                    {receiptLanguage === 'de' ? 'Zahlungsart: ' : 'Forma de pago: '}
-                    <span className="text-emerald-800">
-                      {receiptLanguage === 'de'
-                        ? translatePaymentMethodGerman(previewReceipt.paymentMethod)
-                        : previewReceipt.paymentMethod}
+                  {activeLayoutOption && (
+                    <span className="text-[11px] text-slate-600">
+                      {activeLayoutOption.description}
+                      {isLandscapeLayout ? ' (Hoja horizontal)' : ''}
                     </span>
-                  </p>
-                  {previewReceipt.paymentReference && (
-                    <p className="text-slate-600 mt-0.5">
-                      {receiptLanguage === 'de' ? 'Referenz: ' : 'Referencia / Comprobante: '}
-                      <strong>{previewReceipt.paymentReference}</strong>
-                    </p>
                   )}
+                </div>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                  {PRINT_LAYOUT_OPTIONS.map((opt) => {
+                    const Icon = opt.icon;
+                    const isSelected = printLayout === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSetPrintLayout(opt.id)}
+                        className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-left text-xs font-bold cursor-pointer transition-colors ${
+                          isSelected
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="leading-tight">{opt.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Breakdown Table */}
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-slate-100 border-b border-slate-300 text-slate-700 font-bold uppercase">
-                    <th className="py-2.5 px-3">
-                      {receiptLanguage === 'de' ? 'Bezeichnung' : 'Concepto'}
-                    </th>
-                    <th className="py-2.5 px-3 text-center">
-                      {receiptLanguage === 'de' ? 'Menge' : 'Cantidad'}
-                    </th>
-                    <th className="py-2.5 px-3 text-right">
-                      {receiptLanguage === 'de' ? 'Einheitspreis' : 'Tarifa'}
-                    </th>
-                    <th className="py-2.5 px-3 text-right">
-                      {receiptLanguage === 'de' ? 'Betrag' : 'Subtotal'}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-300">
-                  <tr>
-                    <td className="py-2.5 px-3 font-semibold text-slate-900">
-                      {receiptLanguage === 'de'
-                        ? `Geleistete Stunden (${previewReceipt.daysWorked} Tage)`
-                        : `Horas Trabajadas (${previewReceipt.daysWorked} días)`}
-                    </td>
-                    <td className="py-2.5 px-3 text-center font-mono font-bold tabular-nums text-blue-700">
-                      {previewReceipt.totalHours.toFixed(2)} h
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-600">
-                      {previewReceipt.rateDetail ||
-                        `${formatCurrencyWithSymbol(previewReceipt.hourlyRate, currency.symbol, currency.code)} / h`}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums text-slate-900">
-                      {formatCurrencyWithSymbol(previewReceipt.grossAmount, currency.symbol, currency.code)}
-                    </td>
-                  </tr>
+              {/* Inline Company Info Editor (hidden on print) */}
+              {isEditingCompany && (
+                <form
+                  onSubmit={handleSaveCompanyInfo}
+                  className="px-4 py-3 bg-slate-50 border-b border-slate-300 space-y-2.5 print:hidden"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
+                        Nombre de la Empresa
+                      </label>
+                      <input
+                        type="text"
+                        value={draftCompany.name}
+                        onChange={(e) => setDraftCompany(prev => ({ ...prev, name: e.target.value }))}
+                        placeholder="Ej: Panadería Walter"
+                        className="w-full h-8 px-2.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
+                        RUC
+                      </label>
+                      <input
+                        type="text"
+                        value={draftCompany.ruc}
+                        onChange={(e) => setDraftCompany(prev => ({ ...prev, ruc: e.target.value }))}
+                        placeholder="Ej: 80012345-6"
+                        className="w-full h-8 px-2.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
+                        Dirección
+                      </label>
+                      <input
+                        type="text"
+                        value={draftCompany.address}
+                        onChange={(e) => setDraftCompany(prev => ({ ...prev, address: e.target.value }))}
+                        placeholder="Ej: Av. Central 123, Loma Plata"
+                        className="w-full h-8 px-2.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
+                        Teléfono
+                      </label>
+                      <input
+                        type="text"
+                        value={draftCompany.phone}
+                        onChange={(e) => setDraftCompany(prev => ({ ...prev, phone: e.target.value }))}
+                        placeholder="Ej: 0981 123 456"
+                        className="w-full h-8 px-2.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftCompany(companyInfo);
+                        setIsEditingCompany(false);
+                      }}
+                      className="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      className="flex items-center gap-1 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold cursor-pointer"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Guardar datos</span>
+                    </button>
+                  </div>
+                </form>
+              )}
 
-                  {(previewReceipt.overtimeBonusAmount || 0) > 0 && (
-                    <tr className="bg-blue-50/70">
-                      <td className="py-2.5 px-3 font-semibold text-blue-900">
-                        {receiptLanguage === 'de' ? '(+) Überstunden-Bonus' : '(+) Bono Horas Extra'}
-                      </td>
-                      <td className="py-2.5 px-3 text-center font-mono font-bold tabular-nums text-blue-800">
-                        {(previewReceipt.overtimeExtraHours || 0).toFixed(2)} h
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-blue-700">
-                        {formatCurrencyWithSymbol(previewReceipt.overtimeBonusRate || 0, currency.symbol, currency.code)} / h
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums text-blue-800">
-                        + {formatCurrencyWithSymbol(previewReceipt.overtimeBonusAmount || 0, currency.symbol, currency.code)}
-                      </td>
-                    </tr>
-                  )}
-
-                  {(previewReceipt.manualBonusAmount || 0) > 0 && (
-                    <tr className="bg-emerald-50/50">
-                      <td className="py-2.5 px-3 font-semibold text-emerald-900" colSpan={3}>
-                        {receiptLanguage === 'de' ? '(+) Prämien / Boni' : '(+) Bonificaciones'}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums text-emerald-700">
-                        + {formatCurrencyWithSymbol(previewReceipt.manualBonusAmount, currency.symbol, currency.code)}
-                      </td>
-                    </tr>
-                  )}
-
-                  {(previewReceipt.advanceAmount || 0) > 0 && (
-                    <tr className="bg-slate-100/80">
-                      <td className="py-2.5 px-3 font-semibold text-slate-800" colSpan={3}>
-                        {receiptLanguage === 'de' ? '(-) Vorschüsse' : '(-) Adelantos'}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums text-slate-900">
-                        - {formatCurrencyWithSymbol(previewReceipt.advanceAmount, currency.symbol, currency.code)}
-                      </td>
-                    </tr>
-                  )}
-
-                  {(previewReceipt.productDeductionsTotal || 0) > 0 && (
-                    <tr className="bg-slate-100">
-                      <td className="py-2.5 px-3 font-semibold text-slate-800" colSpan={3}>
-                        <div>
-                          <span>
-                            {receiptLanguage === 'de'
-                              ? '(-) Warenbezug / Abzüge'
-                              : '(-) Retiro de Productos'}
-                          </span>
-                          {previewReceipt.productDeductionsList && previewReceipt.productDeductionsList.length > 0 && (
-                            <div className="text-[10.5px] text-slate-600 font-normal mt-1 space-y-0.5 pl-2 border-l-2 border-slate-300">
-                              {previewReceipt.productDeductionsList.map((item, idx) => (
-                                <div key={idx} className="flex justify-between max-w-xs">
-                                  <span>
-                                    • {item.description} ({formatDateShortSpanish(item.dateStr)}):
-                                  </span>
-                                  <span className="font-mono font-bold">
-                                    -{formatCurrencyWithSymbol(item.amount, currency.symbol, currency.code)}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums text-slate-900 align-top">
-                        - {formatCurrencyWithSymbol(previewReceipt.productDeductionsTotal, currency.symbol, currency.code)}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-                <tfoot>
-                  {Math.abs(previewReceipt.paidAmount - previewReceipt.calculatedNetAmount) > 0.01 && (
-                    <tr className="bg-slate-100 text-slate-700 font-bold">
-                      <td className="py-2 px-3 uppercase text-[11px]" colSpan={3}>
-                        {receiptLanguage === 'de' ? 'Berechneter Nettobetrag' : 'Neto Calculado del Período'}
-                      </td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums">
-                        {formatCurrencyWithSymbol(previewReceipt.calculatedNetAmount, currency.symbol, currency.code)}
-                      </td>
-                    </tr>
-                  )}
-                  <tr className="bg-slate-900 text-white font-extrabold text-sm">
-                    <td className="py-3 px-3 uppercase" colSpan={3}>
-                      {receiptLanguage === 'de'
-                        ? `AUSBEZAHLTER BETRAG (${translatePaymentMethodGerman(previewReceipt.paymentMethod)})`
-                        : `MONTO PAGADO (${previewReceipt.paymentMethod})`}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono text-base text-emerald-300 font-black tabular-nums">
-                      {formatCurrencyWithSymbol(previewReceipt.paidAmount, currency.symbol, currency.code)}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-
-              {previewReceipt.notes && (
-                <div className="bg-slate-50 p-3 rounded-lg border border-slate-300 text-xs">
-                  <strong className="text-slate-800">
-                    {receiptLanguage === 'de' ? 'Bemerkungen:' : 'Observaciones:'}
-                  </strong>{' '}
-                  {previewReceipt.notes}
+              {savedCompanyNotice && !isEditingCompany && (
+                <div className="px-4 py-1.5 bg-emerald-50 border-b border-emerald-200 text-emerald-800 text-xs font-semibold print:hidden">
+                  Datos de la empresa guardados.
                 </div>
               )}
 
-              {/* Signature Lines for Printed Copy */}
-              <div className="pt-8 grid grid-cols-2 gap-8 text-center text-xs text-slate-600">
-                <div>
-                  <div className="border-t border-slate-400 pt-1.5 font-semibold">
-                    {receiptLanguage === 'de' ? 'Unterschrift Arbeitgeber' : 'Firma del Empleador'}
+              {/* Printable A4 Area */}
+              <div className="bg-white overflow-x-auto print:overflow-visible">
+                {printLayout === 'single' && (
+                  <div className="p-4 sm:p-6 print:p-2">
+                    <MonochromeReceiptSheet {...sharedSheetProps} copyLabel="ORIGINAL" />
                   </div>
-                </div>
-                <div>
-                  <div className="border-t border-slate-400 pt-1.5 font-semibold">
-                    {receiptLanguage === 'de'
-                      ? `Empfangen von ${previewReceipt.employeeName}`
-                      : `Recibí conforme · ${previewReceipt.employeeName}`}
+                )}
+
+                {printLayout === 'two-pages' && (
+                  <div className="divide-y-4 divide-slate-200 print:divide-y-0">
+                    <div className="p-4 sm:p-6 print:p-2 print:break-after-page">
+                      <div className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500 print:hidden">
+                        Hoja 1 de 2 — Original
+                      </div>
+                      <MonochromeReceiptSheet {...sharedSheetProps} copyLabel="ORIGINAL" />
+                    </div>
+                    <div className="p-4 sm:p-6 print:p-2">
+                      <div className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500 print:hidden">
+                        Hoja 2 de 2 — Copia
+                      </div>
+                      <MonochromeReceiptSheet {...sharedSheetProps} copyLabel="COPIA" />
+                    </div>
                   </div>
-                </div>
+                )}
+
+                {printLayout === 'two-in-one-copy' && (
+                  <div className="p-3 sm:p-4 print:p-0 min-w-[820px] print:min-w-0">
+                    <div className="grid grid-cols-2 items-stretch">
+                      <div className="pr-3 border-r border-dashed border-slate-500 print:border-slate-400">
+                        <MonochromeReceiptSheet {...sharedSheetProps} copyLabel="ORIGINAL" compact />
+                      </div>
+                      <div className="pl-3">
+                        <MonochromeReceiptSheet {...sharedSheetProps} copyLabel="COPIA" compact />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {printLayout === 'half-single' && (
+                  <div className="p-3 sm:p-4 print:p-0 min-w-[820px] print:min-w-0">
+                    <div className="grid grid-cols-2 items-stretch">
+                      <div className="pr-3 border-r border-dashed border-slate-400 print:border-slate-300">
+                        <MonochromeReceiptSheet {...sharedSheetProps} copyLabel="ORIGINAL" compact />
+                      </div>
+                      <div className="pl-3 flex items-center justify-center">
+                        <div className="w-full h-full min-h-[260px] rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 flex flex-col items-center justify-center p-6 text-center print:hidden">
+                          <Scissors className="w-7 h-7 text-slate-400 mb-2" />
+                          <div className="text-xs font-bold text-slate-600">
+                            Mitad libre (se imprime en blanco)
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-1 max-w-[220px]">
+                            Corta por la línea punteada o gira la hoja para usar esta mitad la próxima vez.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-
-            {/* Bottom Actions */}
-            <div className="mt-6 pt-4 border-t border-slate-300 flex flex-wrap items-center justify-end gap-2 print:hidden">
-              <button
-                type="button"
-                onClick={() => setPreviewReceipt(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
-              >
-                {receiptLanguage === 'de' ? 'Schließen' : 'Cerrar'}
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
-              >
-                <Printer className="w-4 h-4" />
-                <span>{receiptLanguage === 'de' ? 'Drucken / PDF' : 'Imprimir / Guardar PDF'}</span>
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* WhatsApp Modal for Saved Receipt */}
       {whatsappReceipt && (
@@ -1129,6 +1189,7 @@ export const PaymentReceiptsView: React.FC<PaymentReceiptsViewProps> = ({
           </div>
         </div>
       )}
+
     </div>
   );
 };

@@ -348,9 +348,6 @@ export const LocationMapView: React.FC<LocationMapViewProps> = ({
               <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
                 Mapa de Ubicaciones GPS
               </h2>
-              <p className="text-xs text-slate-500">
-                Visualiza el lugar exacto desde donde choferes y empleados marcaron su entrada o salida.
-              </p>
             </div>
           </div>
 

@@ -834,21 +834,6 @@ export const MonthlySettlementView: React.FC<MonthlySettlementViewProps> = ({
             <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
               Liquidación y Pago
             </h2>
-            {selectedEmployee && (
-              <p className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-slate-800">{selectedEmployee.name}</span>
-                {selectedEmployee.role && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>{selectedEmployee.role}</span>
-                  </>
-                )}
-                <span aria-hidden="true">·</span>
-                <span>{selectedEmployee.paymentFrequency === 'quincenal' ? 'Quincenal' : 'Mensual'}</span>
-                <span aria-hidden="true">·</span>
-                <span>{currentPeriodConfig.label}</span>
-              </p>
-            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

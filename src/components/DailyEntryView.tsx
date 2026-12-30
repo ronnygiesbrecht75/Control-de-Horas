@@ -1176,14 +1176,6 @@ export const DailyEntryView: React.FC<DailyEntryViewProps> = ({
               <span className="capitalize font-medium text-slate-700">
                 {formatDateFriendlySpanish(dateStr)}
               </span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
-                {stagedRows.length} fila(s) en tabla para guardar
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
-                Guardado hoy: {totalSavedHoursToday.toFixed(2)} h ({savedRecordsForDate.length} reg.)
-              </span>
             </p>
           </div>
 

@@ -118,6 +118,7 @@ export function saveBackupSettings(patch: Partial<BackupSettings>): BackupSettin
 export function isElectronEnvironment(): boolean {
   try {
     if (typeof window === 'undefined') return false;
+    if (window.electronBackup) return true;
     const req = (window as any).require;
     if (typeof req === 'function') {
       const electron = req('electron');
@@ -130,6 +131,25 @@ export function isElectronEnvironment(): boolean {
 function getElectronIpc(): { invoke: (channel: string, payload?: any) => Promise<any> } | null {
   try {
     if (typeof window === 'undefined') return null;
+    if (window.electronBackup) {
+      const bridge = window.electronBackup;
+      return {
+        invoke: (channel: string, payload?: any) => {
+          switch (channel) {
+            case 'backup:get-default-dir':
+              return bridge.getDefaultDir();
+            case 'backup:pick-directory':
+              return bridge.pickDirectory();
+            case 'backup:write-daily':
+              return bridge.writeDaily(payload);
+            case 'backup:save-file':
+              return bridge.saveFile(payload);
+            default:
+              return Promise.reject(new Error(`Unknown backup channel: ${channel}`));
+          }
+        }
+      };
+    }
     const req = (window as any).require;
     if (typeof req === 'function') {
       const electron = req('electron');

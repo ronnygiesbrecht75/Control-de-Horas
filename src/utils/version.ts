@@ -1,4 +1,6 @@
-export const APP_VERSION = '1.26';
+const RAW_APP_VERSION =
+  typeof __APP_VERSION__ !== 'undefined' && __APP_VERSION__ ? __APP_VERSION__ : '1.27';
+export const APP_VERSION = RAW_APP_VERSION.replace(/^v/i, '').replace(/\.0$/, '');
 export const APP_BUILD_DATE = '2026-12-30';
 export const GITHUB_REPO_URL = 'https://github.com/ronnygiesbrecht75/control-de-horas';
 export const GITHUB_RELEASES_URL = `${GITHUB_REPO_URL}/releases`;

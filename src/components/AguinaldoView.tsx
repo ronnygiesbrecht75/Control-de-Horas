@@ -461,9 +461,6 @@ export const AguinaldoView: React.FC<AguinaldoViewProps> = ({
                   Ley N° 213/93 · Art. 243–245
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Remuneración anual complementaria (Total Ene–Dic ÷ 12) · Vence el 31/12/{selectedYear}
-              </p>
             </div>
           </div>
 

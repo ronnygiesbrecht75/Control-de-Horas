@@ -494,9 +494,6 @@ export const ExEmployeesView: React.FC<ExEmployeesViewProps> = ({
               Ex Empleados y Archivo de Planillas ({exEmployees.length})
             </h2>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Registro histórico de empleados retirados, fechas de ingreso/salida y consulta de todas sus planillas mensuales.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

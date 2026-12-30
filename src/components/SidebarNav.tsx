@@ -23,15 +23,12 @@ interface SidebarNavProps {
 
 export const SidebarNav: React.FC<SidebarNavProps> = ({
   activeTab,
-  setActiveTab,
-  exEmployeesCount = 0,
-  receiptsCount = 0
+  setActiveTab
 }) => {
   const navItems: {
     id: ActiveTab;
     label: string;
     icon: React.ReactNode;
-    badge?: string;
   }[] = [
     {
       id: 'daily',
@@ -46,26 +43,22 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
     {
       id: 'settlement',
       label: 'Liquidación',
-      icon: <DollarSign className="w-5 h-5 shrink-0" />,
-      badge: 'Pago'
+      icon: <DollarSign className="w-5 h-5 shrink-0" />
     },
     {
       id: 'receipts',
       label: 'Recibos de Pagos',
-      icon: <Receipt className="w-5 h-5 shrink-0" />,
-      badge: receiptsCount > 0 ? `${receiptsCount}` : undefined
+      icon: <Receipt className="w-5 h-5 shrink-0" />
     },
     {
       id: 'aguinaldo',
       label: 'Aguinaldo',
-      icon: <Landmark className="w-5 h-5 shrink-0" />,
-      badge: '1/12'
+      icon: <Landmark className="w-5 h-5 shrink-0" />
     },
     {
       id: 'map',
       label: 'Mapa GPS',
-      icon: <MapPin className="w-5 h-5 shrink-0" />,
-      badge: 'GPS'
+      icon: <MapPin className="w-5 h-5 shrink-0" />
     },
     {
       id: 'employees',
@@ -75,20 +68,17 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
     {
       id: 'ex-employees',
       label: 'Ex Empleados',
-      icon: <UserX className="w-5 h-5 shrink-0" />,
-      badge: exEmployeesCount > 0 ? `${exEmployeesCount}` : undefined
+      icon: <UserX className="w-5 h-5 shrink-0" />
     },
     {
       id: 'mobile-portal',
       label: 'Marcador Móvil',
-      icon: <Smartphone className="w-5 h-5 shrink-0" />,
-      badge: 'App'
+      icon: <Smartphone className="w-5 h-5 shrink-0" />
     },
     {
       id: 'face-kiosk',
       label: 'Kiosco Facial',
-      icon: <ScanFace className="w-5 h-5 shrink-0" />,
-      badge: 'Fijo'
+      icon: <ScanFace className="w-5 h-5 shrink-0" />
     }
   ];
 
@@ -120,17 +110,6 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 <span className="font-bold text-sm sm:text-[15px] truncate">
                   {item.label}
                 </span>
-                {item.badge && (
-                  <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                      isActive
-                        ? 'bg-white text-blue-700'
-                        : 'bg-blue-50 text-blue-700'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
               </div>
 
               <ChevronRight

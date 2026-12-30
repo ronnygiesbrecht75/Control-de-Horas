@@ -977,6 +977,10 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
                   <button
                     onClick={async () => {
+                      if (window.electronUpdater) {
+                        window.dispatchEvent(new Event('app-check-updates'));
+                        return;
+                      }
                       setUpdateStatus('checking');
                       try {
                         const res = await checkForAppUpdates();

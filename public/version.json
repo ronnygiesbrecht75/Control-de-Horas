@@ -1,5 +1,5 @@
 {
-  "version": "1.26",
-  "buildDate": "2026-12-30T06:58:48Z",
-  "description": "Versión 1.26: Nuevo diseño de recibos en blanco y negro (logo en color) preparado para hoja A4 con detalle de horas registradas, datos de empresa editables, campo N° de CI en empleados y 4 formatos de impresión (1 hoja, 2 hojas Original+Copia, 2 en 1 y media hoja)."
+  "version": "1.27",
+  "buildDate": "2026-12-30T10:12:40Z",
+  "description": "Versión 1.27: Corrección de impresión de recibos (ahora imprime solo el recibo en A4 sin cortes ni hojas extra) y nuevo sistema de actualización automática híbrida con GitHub Releases (.blockmap diferencial + Plan B directo .exe + respaldo web)."
 }

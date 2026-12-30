@@ -526,15 +526,6 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
                       ))
                     )}
                   </select>
-
-                  {employee && (
-                    <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-500 border-l border-slate-300 pl-2 h-5">
-                      <span>Tarifa:</span>
-                      <strong className="text-slate-900 font-bold tabular-nums">
-                        {formatCurrencyWithSymbol(employee.hourlyRate, currency.symbol, currency.code)}/h
-                      </strong>
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -543,7 +534,7 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
                 <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">
                   Período de Planilla
                 </label>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <select
                     value={selectedPeriodType}
                     onChange={(e) => setSelectedPeriodType(e.target.value as SettlementPeriodType)}
@@ -562,6 +553,15 @@ export const MonthlyGridView: React.FC<MonthlyGridViewProps> = ({
                       Personalizado (Rango en calendario)
                     </option>
                   </select>
+
+                  {employee && (
+                    <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-500 border-l border-slate-300 pl-2.5 h-5 whitespace-nowrap">
+                      <span>Tarifa:</span>
+                      <strong className="text-slate-900 font-bold tabular-nums">
+                        {formatCurrencyWithSymbol(employee.hourlyRate, currency.symbol, currency.code)}/h
+                      </strong>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

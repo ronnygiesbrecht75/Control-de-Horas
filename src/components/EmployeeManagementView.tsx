@@ -544,9 +544,6 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({
             <Users className="w-5 h-5 text-blue-600" />
             <span>Gestión de Empleados ({activeEmployees.length} activos)</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Tarifas por hora, fechas de inicio y salida, horarios y modalidad de liquidación.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

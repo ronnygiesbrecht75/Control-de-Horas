@@ -16,6 +16,8 @@ jobs:
   release:
     name: Build Windows Executables & Create Release
     runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -45,13 +47,23 @@ jobs:
           "
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
-      - name: Build Web & Desktop .EXE
+      - name: Build Web & Desktop .EXE (with .blockmap & latest.yml)
         run: npm run build:electron
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Windows Installer Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GestionDeEmpleados-Windows-Setup
+          retention-days: 30
+          path: |
+            release/*.exe
+            release/*.blockmap
+            release/latest.yml
 
       - name: Package Web Zip Distributable
         shell: bash
@@ -75,7 +87,7 @@ jobs:
           echo "tag_name=$TAG_NAME" >> $GITHUB_OUTPUT
           echo "release_name=$RELEASE_NAME" >> $GITHUB_OUTPUT
 
-      - name: Create GitHub Release with .EXE
+      - name: Create GitHub Release with .EXE, .blockmap & latest.yml
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release_info.outputs.tag_name }}
@@ -85,7 +97,8 @@ jobs:
           prerelease: false
           files: |
             release/*.exe
+            release/*.blockmap
+            release/latest.yml
             control-de-horas-web.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-

@@ -935,7 +935,6 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                   </div>
                   <div>
                     <h3 className="text-sm font-extrabold text-white">Horario Habitual</h3>
-                    <p className="text-[11px] text-slate-400">Jornada configurada por turno</p>
                   </div>
                 </div>
                 <span className="text-xs font-mono font-bold text-blue-300 tabular-nums">
@@ -987,7 +986,6 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                   </div>
                   <div>
                     <h3 className="text-sm font-extrabold text-white">Pagos y Planilla Mensual</h3>
-                    <p className="text-[11px] text-slate-400">Horas acumuladas y cobros realizados</p>
                   </div>
                 </div>
               </div>
@@ -1056,7 +1054,6 @@ export const EmployeeMobilePortal: React.FC<EmployeeMobilePortalProps> = ({
                   </div>
                   <div>
                     <h3 className="text-sm font-extrabold text-white">Vacaciones</h3>
-                    <p className="text-[11px] text-slate-400">Días anuales disponibles y solicitudes</p>
                   </div>
                 </div>
 

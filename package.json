@@ -4,7 +4,7 @@
   "description": "Sistema de Control de Horas y Liquidacion de Sueldos",
   "author": "Ronny Giesbrecht",
   "private": true,
-  "version": "1.26.0",
+  "version": "1.27.0",
   "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
@@ -27,6 +27,14 @@
       "electron/**/*",
       "package.json"
     ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ronnygiesbrecht75",
+        "repo": "control-de-horas",
+        "releaseType": "release"
+      }
+    ],
     "win": {
       "target": [
         {
@@ -34,21 +42,19 @@
           "arch": [
             "x64"
           ]
-        },
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
         }
-      ]
+      ],
+      "icon": "public/app-icon.ico"
     },
     "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Gestion de Empleados"
+      "shortcutName": "Gestion de Empleados",
+      "artifactName": "Gestion-de-Empleados-Setup-${version}.${ext}",
+      "runAfterFinish": true
     }
   },
   "dependencies": {
@@ -57,6 +63,7 @@
     "@vis.gl/react-google-maps": "^1.10.2",
     "@vitejs/plugin-react": "^5.0.4",
     "@vladmandic/face-api": "^1.7.15",
+    "electron-updater": "^6.8.11",
     "express": "^4.21.2",
     "lucide-react": "^0.546.0",
     "qrcode": "^1.5.4",
